@@ -25,6 +25,15 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
+import com.example.tascade.ui.todo.components.TaskDialog
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -49,12 +58,34 @@ fun TodoScreen(
     val context = LocalContext.current
 
     val sounds = remember { SoundManager.get(context) }
+    var editingId by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Ticks so an uncompleted task turns overdue while the screen is open.
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000L)
+            now = System.currentTimeMillis()
+        }
+    }
+    val editing = tasks.firstOrNull { it.id == editingId }
+    if (editing != null) {
+        key(editing.id) {
+            TaskDialog(
+                heading = "EDIT TASK",
+                confirmLabel = "Save",
+                initialTitle = editing.title,
+                initialDeadline = editing.deadline,
+                onDismiss = { editingId = null },
+                onConfirm = { title, deadline -> vm.editTask(editing, title, deadline) }
+            )
+        }
+    }
     Scaffold(
         topBar = { TodoTopBar(topBarHeadingId = R.string.top_bar_title1) },
         floatingActionButton = { TodoFAB(
             onAddClicked = {
-                    incomingTitle:String ->
-                vm.addTodo(titleInput = incomingTitle)
+                    incomingTitle:String, deadline: Long? ->
+                vm.addTodo(titleInput = incomingTitle, deadline = deadline)
             },
             modifier = Modifier.padding(globalPadding),
 
@@ -83,6 +114,8 @@ fun TodoScreen(
                     vm.updateTask(task)
                 },
                 onTaskDeleted = { task -> vm.deleteTodo(task) },
+                onTaskEdit = { task -> editingId = task.id },
+                now = now,
                 lazyListState = lazyListState,
                 )
 
@@ -97,6 +130,8 @@ fun TodoList(
     contentPaddingValues: PaddingValues,
     onTaskChecked:(task:Todo)->Unit,
     onTaskDeleted: (task: Todo) -> Unit,
+    onTaskEdit: (task: Todo) -> Unit,
+    now: Long,
     lazyListState: LazyListState,
 
 ) {
@@ -163,6 +198,8 @@ fun TodoList(
                         task = task,
                         onCheckedChange = { onTaskChecked(task) },
                         isCurrentlyChecked = task.isCompleted,
+                        onEditClick = { onTaskEdit(task) },
+                        now = now,
                     )
                 }
             }

@@ -1,4 +1,4 @@
-package com.example.tascade
+﻿package com.example.tascade
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -27,11 +27,12 @@ class TodoViewModel(private val repository: TodoRepository): ViewModel() {
         )
 
     //the database work must run in the background and we achieve this using coroutines, the actual insertion is handled by a background worker
-    fun addTodo(titleInput:String){
+    fun addTodo(titleInput:String, deadline: Long? = null){
         val title = normalizeTaskTitle(titleInput) ?: return
         val newTask = Todo(
             title = title,
-            isCompleted = false
+            isCompleted = false,
+            deadline = deadline
         )
         viewModelScope.launch{
             repository.insertTodo(newTask)
@@ -41,6 +42,14 @@ class TodoViewModel(private val repository: TodoRepository): ViewModel() {
     fun deleteTodo(task: Todo) {
         viewModelScope.launch {
             repository.deleteTodo(task)
+        }
+    }
+
+    /** Changes title and deadline. A blank title is rejected and nothing changes. */
+    fun editTask(task: Todo, titleInput: String, deadline: Long?) {
+        val title = normalizeTaskTitle(titleInput) ?: return
+        viewModelScope.launch {
+            repository.updateDetails(task.id, title, deadline)
         }
     }
 

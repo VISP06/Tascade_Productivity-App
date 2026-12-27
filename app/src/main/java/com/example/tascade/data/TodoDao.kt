@@ -1,4 +1,4 @@
-package com.example.tascade.data
+﻿package com.example.tascade.data
 
 import androidx.room.Dao
 import androidx.room.Delete
@@ -20,6 +20,10 @@ interface TodoDao {
 
     @Update
     suspend fun updateTodo(todo:Todo)
+
+    /** Changes only title and deadline, so a stale copy of the task cannot overwrite its completion state. */
+    @Query("UPDATE todo_table SET title = :title, deadline = :deadline WHERE id = :id")
+    suspend fun updateDetails(id: Int, title: String, deadline: Long?)
 
     //in old code, we used _todos.sortBy{it.isCompleted} but we don't do that here instead we just change the way in which we receive the list
     //we get the list ordered in ascending order according to isCompleted

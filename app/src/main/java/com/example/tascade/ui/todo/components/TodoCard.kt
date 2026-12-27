@@ -19,6 +19,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.foundation.layout.Column
+import com.example.tascade.util.formatDeadline
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,7 +47,8 @@ fun TodoCard(
     onCheckedChange: () -> Unit,
     modifier: Modifier = Modifier,
     isCurrentlyChecked: Boolean,
-
+    onEditClick: () -> Unit = {},
+    now: Long = System.currentTimeMillis(),
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -73,6 +79,7 @@ fun TodoCard(
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 TodoCheckBox(onCheckedChange = onCheckedChange, isCurrentlyChecked = isCurrentlyChecked, interactionSource = interactionSource)
+                Column(Modifier.weight(1f)) {
                     Text(
                         text = task.title,
                         color = Color(0xFF1A237E),
@@ -80,6 +87,19 @@ fun TodoCard(
                         fontFamily = BebasNeue,
                         textDecoration = if(isCurrentlyChecked) TextDecoration.LineThrough else null
                     )
+                    task.deadline?.let { deadline ->
+                        val overdue = task.isOverdue(now)
+                        Text(
+                            text = (if (overdue) "OVERDUE Â· " else "DUE Â· ") + formatDeadline(deadline),
+                            color = if (overdue) Color(0xFFDC2626) else Color.Black,
+                            fontSize = 18.sp,
+                            fontFamily = BebasNeue
+                        )
+                    }
+                }
+                IconButton(onClick = onEditClick) {
+                    Icon(imageVector = Icons.Default.Edit, contentDescription = "Edit task", tint = Color.Black)
+                }
             }
         }
     }

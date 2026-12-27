@@ -1,4 +1,4 @@
-package com.example.tascade.data
+﻿package com.example.tascade.data
 
 import com.example.tascade.model.Todo
 import kotlinx.coroutines.flow.Flow
@@ -13,4 +13,8 @@ class OfflineTodoRepository(private val todoDao: TodoDao): TodoRepository {
     override suspend fun insertTodo(task: Todo) = todoDao.insertTodo(task)
 
     override suspend fun deleteTodo(task: Todo) = todoDao.deleteTodo(task)
+
+    override suspend fun updateDetails(id: Int, title: String, deadline: Long?) =
+        todoDao.updateDetails(id, title, deadline)
 }
+

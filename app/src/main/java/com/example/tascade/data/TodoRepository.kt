@@ -1,4 +1,4 @@
-package com.example.tascade.data
+﻿package com.example.tascade.data
 
 import com.example.tascade.model.Todo
 import kotlinx.coroutines.flow.Flow
@@ -14,4 +14,6 @@ interface TodoRepository {
     suspend fun updateTodo(task: Todo)
 
     suspend fun deleteTodo(task: Todo)
+
+    suspend fun updateDetails(id: Int, title: String, deadline: Long?)
 }

@@ -1,0 +1,15 @@
+﻿package com.example.tascade.data
+
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+
+/** Migration SQL as plain strings so JVM unit tests can run exactly what Room runs. */
+val TODO_MIGRATION_1_2_SQL = listOf(
+    "ALTER TABLE todo_table ADD COLUMN deadline INTEGER"
+)
+
+val TODO_MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        TODO_MIGRATION_1_2_SQL.forEach { db.execSQL(it) }
+    }
+}
