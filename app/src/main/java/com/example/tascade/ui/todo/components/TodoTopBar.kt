@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tascade.ui.theme.BebasNeue
+import com.example.tascade.ui.theme.TascadeTheme
 
 @Composable
 fun TodoTopBar(modifier: Modifier = Modifier, topBarHeadingId:Int) {
@@ -22,14 +23,14 @@ fun TodoTopBar(modifier: Modifier = Modifier, topBarHeadingId:Int) {
         modifier = Modifier
             .fillMaxWidth()
             .height(140.dp)
-            .background(Color(0xFF7B1FA2))
-            .border(width = 3.dp, color = Color.Black)
+            .background(TascadeTheme.colors.secondary)
+            .border(width = 3.dp, color = TascadeTheme.colors.border)
             .padding(start = 36.dp, top = 40.dp)
     ) {
 
         Text(
             text = stringResource(topBarHeadingId),
-            color = Color.White,
+            color = TascadeTheme.colors.onPrimary,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 5.sp,
             fontSize = 64.sp,

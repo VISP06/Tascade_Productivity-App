@@ -1,5 +1,6 @@
 package com.example.tascade.data
 
+import com.example.tascade.model.Recurrence
 import com.example.tascade.model.Todo
 import kotlinx.coroutines.flow.Flow
 
@@ -9,9 +10,15 @@ interface TodoRepository {
 
     fun getAllTodos(): Flow<List<Todo>>
 
-    suspend fun insertTodo(task: Todo)
+    /** Returns the new row id. */
+    suspend fun insertTodo(task: Todo): Long
 
     suspend fun updateTodo(task: Todo)
 
     suspend fun deleteTodo(task: Todo)
+
+    suspend fun updateDetails(id: Int, title: String, deadline: Long?, recurrence: Recurrence = Recurrence.NONE)
+
+    /** Marks a task done or not done. Completing a recurring task returns its next occurrence, created at most once. */
+    suspend fun setCompleted(id: Int, completed: Boolean, now: Long): Todo?
 }

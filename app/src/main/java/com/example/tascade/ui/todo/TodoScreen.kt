@@ -2,8 +2,15 @@ package com.example.tascade.ui.todo
 
 import com.example.tascade.sound.Sound
 import com.example.tascade.sound.SoundManager
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +32,15 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
+import com.example.tascade.ui.todo.components.TaskDialog
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,11 +49,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.tascade.R
 import com.example.tascade.TodoViewModel
+import com.example.tascade.model.Recurrence
 import com.example.tascade.model.Todo
 import com.example.tascade.ui.todo.components.TodoCard
 import com.example.tascade.ui.todo.components.TodoFAB
+import com.example.tascade.ui.todo.components.VoiceTaskButton
 import com.example.tascade.ui.todo.components.TodoTopBar
 import com.example.tascade.util.halftoneBackground
+import com.example.tascade.ui.theme.TascadeTheme
 
 @Composable
 fun TodoScreen(
@@ -49,23 +68,63 @@ fun TodoScreen(
     val context = LocalContext.current
 
     val sounds = remember { SoundManager.get(context) }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    // Deadline reminders need the notification permission on Android 13+. Denial only means no reminder is shown.
+    val askForNotifications = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    var editingId by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Ticks so an uncompleted task turns overdue while the screen is open.
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000L)
+            now = System.currentTimeMillis()
+        }
+    }
+    val editing = tasks.firstOrNull { it.id == editingId }
+    if (editing != null) {
+        key(editing.id) {
+            TaskDialog(
+                heading = "EDIT TASK",
+                confirmLabel = "Save",
+                initialTitle = editing.title,
+                initialDeadline = editing.deadline,
+                initialRecurrence = editing.recurrence,
+                onDismiss = { editingId = null },
+                onConfirm = { title, deadline, recurrence ->
+                    if (deadline != null) askForNotifications()
+                    vm.editTask(editing, title, deadline, recurrence)
+                }
+            )
+        }
+    }
     Scaffold(
         topBar = { TodoTopBar(topBarHeadingId = R.string.top_bar_title1) },
-        floatingActionButton = { TodoFAB(
-            onAddClicked = {
-                    incomingTitle:String ->
-                vm.addTodo(titleInput = incomingTitle)
-            },
-            modifier = Modifier.padding(globalPadding),
-
-        )
+        floatingActionButton = {
+            val addTask = { incomingTitle: String, deadline: Long?, recurrence: Recurrence ->
+                if (deadline != null) askForNotifications()
+                vm.addTodo(titleInput = incomingTitle, deadline = deadline, recurrence = recurrence)
+            }
+            Column(
+                modifier = Modifier.padding(globalPadding),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                VoiceTaskButton(onConfirmed = addTask)
+                TodoFAB(onAddClicked = addTask)
+            }
         }
     ) { innerPadding ->
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFFFACC15))
+                .background(TascadeTheme.colors.background)
                 .halftoneBackground()
                 .padding(innerPadding),
             contentAlignment = Alignment.Center
@@ -83,6 +142,8 @@ fun TodoScreen(
                     vm.updateTask(task)
                 },
                 onTaskDeleted = { task -> vm.deleteTodo(task) },
+                onTaskEdit = { task -> editingId = task.id },
+                now = now,
                 lazyListState = lazyListState,
                 )
 
@@ -97,6 +158,8 @@ fun TodoList(
     contentPaddingValues: PaddingValues,
     onTaskChecked:(task:Todo)->Unit,
     onTaskDeleted: (task: Todo) -> Unit,
+    onTaskEdit: (task: Todo) -> Unit,
+    now: Long,
     lazyListState: LazyListState,
 
 ) {
@@ -140,7 +203,7 @@ fun TodoList(
                     enableDismissFromStartToEnd = false,
                     backgroundContent = {
                         val color = when (dismissState.dismissDirection) {
-                            SwipeToDismissBoxValue.EndToStart -> Color(0xFFF2C300).copy(alpha = 0.8f)
+                            SwipeToDismissBoxValue.EndToStart -> TascadeTheme.colors.highlight.copy(alpha = 0.8f)
                             else -> Color.Transparent
                         }
                         Box(
@@ -153,7 +216,7 @@ fun TodoList(
                             Icon(
                                 imageVector = Icons.Default.Delete,
                                 contentDescription = "Delete",
-                                tint = Color.Black
+                                tint = TascadeTheme.colors.onSurface
                             )
                         }
                     },
@@ -163,6 +226,8 @@ fun TodoList(
                         task = task,
                         onCheckedChange = { onTaskChecked(task) },
                         isCurrentlyChecked = task.isCompleted,
+                        onEditClick = { onTaskEdit(task) },
+                        now = now,
                     )
                 }
             }

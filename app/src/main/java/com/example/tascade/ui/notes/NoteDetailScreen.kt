@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.example.tascade.model.Note
 import com.example.tascade.ui.theme.BebasNeue
 import com.example.tascade.util.halftoneBackground
+import com.example.tascade.ui.theme.TascadeTheme
 
 @Composable
 fun NoteDetailScreen(
@@ -54,6 +55,7 @@ fun NoteDetailScreen(
     isLoading: Boolean,
     onNavigateUp: () -> Unit,
     onEditClick: () -> Unit,
+    onHistoryClick: () -> Unit,
     onDeleteClick: () -> Unit,
     globalPadding: PaddingValues
 ) {
@@ -68,8 +70,8 @@ fun NoteDetailScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(140.dp)
-                    .background(Color(0xFF1A237E)) // Deep Blue
-                    .border(width = 3.dp, color = Color.Black)
+                    .background(TascadeTheme.colors.primary) // Deep Blue
+                    .border(width = 3.dp, color = TascadeTheme.colors.border)
                     .padding(horizontal = 16.dp, vertical = 20.dp),
                 contentAlignment = Alignment.BottomStart
             ) {
@@ -91,7 +93,7 @@ fun NoteDetailScreen(
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .background(Color.Black)
+                                .background(TascadeTheme.colors.border)
                                 .clickable(
                                     onClick = {
                                         sounds.play(Sound.PAGE_TURN)
@@ -104,22 +106,22 @@ fun NoteDetailScreen(
                             Box(
                                 modifier = Modifier
                                     .offset(x = backOffset, y = backOffset)
-                                    .background(Color.White)
-                                    .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                                    .background(TascadeTheme.colors.surface)
+                                    .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                                     .fillMaxSize(),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.ArrowBack,
                                     contentDescription = "Back",
-                                    tint = Color.Black
+                                    tint = TascadeTheme.colors.onSurface
                                 )
                             }
                         }
 
                         Text(
                             text = "VIEW NOTE",
-                            color = Color.White,
+                            color = TascadeTheme.colors.onPrimary,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 5.sp,
                             fontSize = 44.sp,
@@ -138,7 +140,7 @@ fun NoteDetailScreen(
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .background(Color.Black)
+                                .background(TascadeTheme.colors.border)
                                 .clickable(
                                     onClick = { showDeleteConfirm = true },
                                     interactionSource = deleteInteractionSource,
@@ -148,15 +150,15 @@ fun NoteDetailScreen(
                             Box(
                                 modifier = Modifier
                                     .offset(x = deleteOffset, y = deleteOffset)
-                                    .background(Color(0xFFEF4444)) // Red
-                                    .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                                    .background(TascadeTheme.colors.danger) // Red
+                                    .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                                     .fillMaxSize(),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Delete,
                                     contentDescription = "Delete",
-                                    tint = Color.White
+                                    tint = TascadeTheme.colors.onPrimary
                                 )
                             }
                         }
@@ -181,7 +183,7 @@ fun NoteDetailScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFFFACC15)) // Yellow
+                .background(TascadeTheme.colors.background) // Yellow
                 .halftoneBackground()
                 .padding(innerPadding)
                 .padding(16.dp)
@@ -197,7 +199,7 @@ fun NoteDetailScreen(
                         text = "NOTE NOT FOUND",
                         fontFamily = BebasNeue,
                         fontSize = 24.sp,
-                        color = Color.Black
+                        color = TascadeTheme.colors.onSurface
                     )
                 }
             } else {
@@ -215,20 +217,20 @@ fun NoteDetailScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(Color.Black)
+                                .background(TascadeTheme.colors.border)
                         ) {
                             Box(
                                 modifier = Modifier
                                     .offset(x = (-4).dp, y = (-4).dp)
-                                    .background(Color.White)
-                                    .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                                    .background(TascadeTheme.colors.surface)
+                                    .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                                     .fillMaxWidth()
                                     .padding(16.dp)
                             ) {
                                 Column {
                                     Text(
                                         text = note.title.ifEmpty { "Untitled" },
-                                        color = Color(0xFF1A237E), // Deep Blue
+                                        color = TascadeTheme.colors.accent, // Deep Blue
                                         fontSize = 32.sp,
                                         fontFamily = BebasNeue,
                                         fontWeight = FontWeight.Bold
@@ -239,7 +241,7 @@ fun NoteDetailScreen(
                                     }
                                     Text(
                                         text = "Last updated: $dateStr",
-                                        color = Color.Gray,
+                                        color = TascadeTheme.colors.muted,
                                         fontSize = 12.sp
                                     )
                                 }
@@ -252,19 +254,19 @@ fun NoteDetailScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(Color.Black)
+                                .background(TascadeTheme.colors.border)
                         ) {
                             Box(
                                 modifier = Modifier
                                     .offset(x = (-4).dp, y = (-4).dp)
-                                    .background(Color.White)
-                                    .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                                    .background(TascadeTheme.colors.surface)
+                                    .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                                     .fillMaxWidth()
                                     .padding(16.dp)
                             ) {
                                 Text(
                                     text = note.content.ifEmpty { "No content" },
-                                    color = Color.Black,
+                                    color = TascadeTheme.colors.onSurface,
                                     fontSize = 16.sp,
                                     lineHeight = 24.sp
                                 )
@@ -274,6 +276,8 @@ fun NoteDetailScreen(
                         Spacer(modifier = Modifier.height(20.dp))
                     }
 
+                    BrutalButton("HISTORY", TascadeTheme.colors.surface, TascadeTheme.colors.onSurface, Modifier.fillMaxWidth(), onHistoryClick)
+                    Spacer(modifier = Modifier.height(16.dp))
                     // Edit Action Button at the bottom
                     val editInteractionSource = remember { MutableInteractionSource() }
                     val editIsPressed by editInteractionSource.collectIsPressedAsState()
@@ -284,7 +288,7 @@ fun NoteDetailScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color.Black)
+                            .background(TascadeTheme.colors.border)
                             .clickable(
                                 onClick = onEditClick,
                                 interactionSource = editInteractionSource,
@@ -294,15 +298,15 @@ fun NoteDetailScreen(
                         Box(
                             modifier = Modifier
                                 .offset(x = editOffset, y = editOffset)
-                                .background(Color(0xFF1A237E)) // Deep Blue
-                                .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                                .background(TascadeTheme.colors.primary) // Deep Blue
+                                .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                                 .fillMaxWidth()
                                 .padding(vertical = 16.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = "EDIT",
-                                color = Color.White,
+                                color = TascadeTheme.colors.onPrimary,
                                 fontSize = 24.sp,
                                 fontFamily = BebasNeue,
                                 fontWeight = FontWeight.Bold

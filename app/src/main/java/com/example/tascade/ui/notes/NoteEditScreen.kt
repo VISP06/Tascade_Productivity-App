@@ -44,21 +44,55 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tascade.model.Note
+import com.example.tascade.model.Folder
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.example.tascade.speech.AndroidSpeechToText
+import com.example.tascade.speech.SpeechError
+import com.example.tascade.speech.SpeechEvent
+import com.example.tascade.speech.SpeechToText
+import com.example.tascade.speech.appendDictation
+import com.example.tascade.ui.components.NeoSnackbarHost
+import com.example.tascade.model.Tag
+import com.example.tascade.ui.components.NameInputDialog
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.example.tascade.ui.theme.BebasNeue
 import com.example.tascade.util.halftoneBackground
+import com.example.tascade.ui.theme.TascadeTheme
 
 @Composable
 fun NoteEditScreen(
     note: Note?,
-    onSaveClick: (title: String, content: String) -> Unit,
+    folders: List<Folder> = emptyList(),
+    tags: List<Tag> = emptyList(),
+    noteTagIds: List<Int> = emptyList(),
+    onCreateTag: (name: String, onCreated: (Int) -> Unit) -> Unit = { _, _ -> },
+    onSaveClick: (title: String, content: String, folderId: Int?, tagIds: List<Int>?) -> Unit,
     onNavigateUp: () -> Unit,
-    globalPadding: PaddingValues
+    globalPadding: PaddingValues,
+    speechOverride: SpeechToText? = null
 ) {
     val context = LocalContext.current
+    val speechToText = speechOverride ?: remember(context) { AndroidSpeechToText(context) }
     val sounds = remember { SoundManager.get(context) }
     // Saveable so the draft survives rotation and process death.
     var title by rememberSaveable { mutableStateOf("") }
     var content by rememberSaveable { mutableStateOf("") }
+    var folderId by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Tag links load separately from the note, so they only replace the stored ones once the user edits them.
+    var editedTagIds by rememberSaveable { mutableStateOf(ArrayList<Int>()) }
+    var tagsEdited by rememberSaveable { mutableStateOf(false) }
+    val selectedTagIds: List<Int> = if (tagsEdited) editedTagIds else noteTagIds
+    var showNewTag by rememberSaveable { mutableStateOf(false) }
     // The stored note is copied into the draft once. Later emissions (or a restored draft) never overwrite it.
     var draftSeeded by rememberSaveable { mutableStateOf(false) }
 
@@ -66,18 +100,73 @@ fun NoteEditScreen(
         if (note != null && !draftSeeded) {
             title = note.title
             content = note.content
+            folderId = note.folderId
             draftSeeded = true
         }
     }
 
+    // Speech to text: dictated text is appended to the content, never replacing it.
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var listening by remember { mutableStateOf(false) }
+    var partial by remember { mutableStateOf("") }
+    fun showMessage(message: String) {
+        snackbarHostState.currentSnackbarData?.dismiss()
+        scope.launch { snackbarHostState.showSnackbar(message = message, duration = SnackbarDuration.Long) }
+    }
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) speechToText.start() else showMessage(speechErrorMessage(SpeechError.PERMISSION_DENIED))
+    }
+    LaunchedEffect(speechToText) {
+        speechToText.events.collect { event ->
+            when (event) {
+                SpeechEvent.Listening -> listening = true
+                is SpeechEvent.Partial -> partial = event.text
+                is SpeechEvent.Result -> {
+                    listening = false
+                    partial = ""
+                    content = appendDictation(content, event.text)
+                }
+                is SpeechEvent.Error -> {
+                    listening = false
+                    partial = ""
+                    showMessage(speechErrorMessage(event.error))
+                }
+            }
+        }
+    }
+    DisposableEffect(speechToText) { onDispose { speechToText.release() } }
+    val onMicClick = {
+        if (listening) {
+            speechToText.stop()
+        } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            speechToText.start()
+        } else {
+            micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    if (showNewTag) {
+        NameInputDialog(
+            title = "NEW TAG",
+            confirmLabel = "Add",
+            onConfirm = { name ->
+                showNewTag = false
+                onCreateTag(name) { id -> if (id !in selectedTagIds) { editedTagIds = ArrayList(selectedTagIds + id); tagsEdited = true } }
+            },
+            onDismiss = { showNewTag = false }
+        )
+    }
+
     Scaffold(
+        snackbarHost = { NeoSnackbarHost(snackbarHostState) },
         topBar = {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(140.dp)
-                    .background(Color(0xFF1A237E)) // Deep Blue
-                    .border(width = 3.dp, color = Color.Black)
+                    .background(TascadeTheme.colors.primary) // Deep Blue
+                    .border(width = 3.dp, color = TascadeTheme.colors.border)
                     .padding(start = 16.dp, top = 40.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -94,7 +183,7 @@ fun NoteEditScreen(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .background(Color.Black)
+                            .background(TascadeTheme.colors.border)
                             .clickable(
                                 onClick = {
                                     sounds.play(Sound.PAGE_TURN)
@@ -107,22 +196,22 @@ fun NoteEditScreen(
                         Box(
                             modifier = Modifier
                                 .offset(x = backOffset, y = backOffset)
-                                .background(Color.White)
-                                .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                                .background(TascadeTheme.colors.surface)
+                                .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                                 .fillMaxSize(),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ArrowBack,
                                 contentDescription = "Back",
-                                tint = Color.Black
+                                tint = TascadeTheme.colors.onSurface
                             )
                         }
                     }
 
                     Text(
                         text = if (note == null) "NEW NOTE" else "EDIT NOTE",
-                        color = Color.White,
+                        color = TascadeTheme.colors.onPrimary,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 5.sp,
                         fontSize = 44.sp,
@@ -135,7 +224,7 @@ fun NoteEditScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFFFACC15)) // Vibrant yellow background
+                .background(TascadeTheme.colors.background) // Vibrant yellow background
                 .halftoneBackground()
                 .padding(innerPadding)
                 .padding(16.dp)
@@ -153,37 +242,84 @@ fun NoteEditScreen(
                     singleLine = true
                 )
 
-                // Content Input (expanded height)
-                Column(modifier = Modifier.weight(1f)) {
+                // Folder picker (one folder per note)
+                Column {
                     Text(
-                        text = "Content",
-                        color = Color.Black,
+                        text = "Folder",
+                        color = TascadeTheme.colors.onSurface,
                         fontSize = 18.sp,
                         fontFamily = BebasNeue,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        NeoChip("NO FOLDER", folderId == null, { folderId = null })
+                        folders.forEach { f ->
+                            NeoChip(f.name.uppercase(), folderId == f.id, { folderId = f.id })
+                        }
+                    }
+                }
+
+                // Tags (many per note, created inline)
+                Column {
+                    Text(text = "Tags", color = TascadeTheme.colors.onSurface, fontSize = 18.sp, fontFamily = BebasNeue, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        tags.forEach { tag ->
+                            val on = tag.id in selectedTagIds
+                            NeoChip("#" + tag.name.uppercase(), on, { editedTagIds = ArrayList(if (on) selectedTagIds - tag.id else selectedTagIds + tag.id); tagsEdited = true })
+                        }
+                        NeoChip("+ TAG", false, { showNewTag = true })
+                    }
+                }
+
+                // Content Input (expanded height)
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (listening) "Content - listening..." else "Content",
+                            color = TascadeTheme.colors.onSurface,
+                            fontSize = 18.sp,
+                            fontFamily = BebasNeue,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        NeoChip(
+                            label = if (listening) "STOP" else "MIC",
+                            selected = listening,
+                            onClick = { sounds.play(Sound.BUTTON_PRESS); onMicClick() },
+                            selectedColor = TascadeTheme.colors.danger
+                        )
+                    }
+                    if (partial.isNotEmpty()) {
+                        Text(text = partial, color = TascadeTheme.colors.accent, fontSize = 14.sp, maxLines = 2, modifier = Modifier.padding(bottom = 4.dp))
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .background(Color.Black)
+                            .background(TascadeTheme.colors.border)
                     ) {
                         TextField(
                             value = content,
                             onValueChange = { content = it },
-                            placeholder = { Text("Write your thoughts here...", color = Color.Gray, fontSize = 16.sp) },
+                            placeholder = { Text("Write your thoughts here...", color = TascadeTheme.colors.muted, fontSize = 16.sp) },
                             colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color.White,
-                                unfocusedContainerColor = Color.White,
+                                focusedContainerColor = TascadeTheme.colors.surface,
+                                unfocusedContainerColor = TascadeTheme.colors.surface,
                                 focusedIndicatorColor = Color.Transparent,
                                 unfocusedIndicatorColor = Color.Transparent,
-                                focusedTextColor = Color.Black,
-                                unfocusedTextColor = Color.Black
+                                focusedTextColor = TascadeTheme.colors.onSurface,
+                                unfocusedTextColor = TascadeTheme.colors.onSurface
                             ),
                             modifier = Modifier
                                 .offset(x = (-4).dp, y = (-4).dp)
-                                .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                                .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                                 .fillMaxSize()
                         )
                     }
@@ -199,12 +335,12 @@ fun NoteEditScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color.Black)
+                        .background(TascadeTheme.colors.border)
                         .clickable(
                             onClick = {
                                 if (title.isNotBlank() || content.isNotBlank()) {
                                     sounds.play(Sound.PAGE_TURN)
-                                    onSaveClick(title, content)
+                                    onSaveClick(title, content, folderId, if (tagsEdited) editedTagIds.toList() else null)
                                     onNavigateUp()
                                 }
                             },
@@ -215,15 +351,15 @@ fun NoteEditScreen(
                     Box(
                         modifier = Modifier
                             .offset(x = saveOffset, y = saveOffset)
-                            .background(Color(0xFF1A237E)) // Deep Blue
-                            .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                            .background(TascadeTheme.colors.primary) // Deep Blue
+                            .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                             .fillMaxWidth()
                             .padding(vertical = 16.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = "SAVE",
-                            color = Color.White,
+                            color = TascadeTheme.colors.onPrimary,
                             fontSize = 24.sp,
                             fontFamily = BebasNeue,
                             fontWeight = FontWeight.Bold
@@ -247,7 +383,7 @@ fun NeoBrutalistTextField(
     Column(modifier = modifier) {
         Text(
             text = label,
-            color = Color.Black,
+            color = TascadeTheme.colors.onSurface,
             fontSize = 18.sp,
             fontFamily = BebasNeue,
             fontWeight = FontWeight.Bold,
@@ -256,26 +392,37 @@ fun NeoBrutalistTextField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.Black)
+                .background(TascadeTheme.colors.border)
         ) {
             TextField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = singleLine,
-                placeholder = { Text(placeholder, color = Color.Gray, fontSize = 16.sp) },
+                placeholder = { Text(placeholder, color = TascadeTheme.colors.muted, fontSize = 16.sp) },
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
+                    focusedContainerColor = TascadeTheme.colors.surface,
+                    unfocusedContainerColor = TascadeTheme.colors.surface,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
-                    focusedTextColor = Color.Black,
-                    unfocusedTextColor = Color.Black
+                    focusedTextColor = TascadeTheme.colors.onSurface,
+                    unfocusedTextColor = TascadeTheme.colors.onSurface
                 ),
                 modifier = Modifier
                     .offset(x = (-4).dp, y = (-4).dp)
-                    .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                    .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                     .fillMaxWidth()
             )
         }
     }
+}
+
+internal fun speechErrorMessage(error: SpeechError): String = when (error) {
+    SpeechError.NOT_AVAILABLE -> "SPEECH RECOGNITION IS NOT AVAILABLE ON THIS DEVICE"
+    SpeechError.PERMISSION_DENIED -> "MICROPHONE PERMISSION DENIED. ALLOW IT IN SETTINGS TO DICTATE"
+    SpeechError.NO_MATCH -> "COULD NOT UNDERSTAND. TRY AGAIN"
+    SpeechError.SPEECH_TIMEOUT -> "NO SPEECH HEARD"
+    SpeechError.NETWORK -> "SPEECH RECOGNITION NEEDS A NETWORK CONNECTION"
+    SpeechError.BUSY -> "RECOGNIZER IS BUSY. TRY AGAIN"
+    SpeechError.AUDIO -> "MICROPHONE ERROR"
+    SpeechError.OTHER -> "SPEECH RECOGNITION FAILED"
 }

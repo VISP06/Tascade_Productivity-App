@@ -6,7 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.example.tascade.model.Todo
 
-@Database(entities = [Todo::class], version = 1, exportSchema = false)
+@Database(entities = [Todo::class], version = 3, exportSchema = true)
 abstract class TodoDatabase: RoomDatabase() {
     abstract fun todoDao(): TodoDao
     companion object{
@@ -18,6 +18,7 @@ abstract class TodoDatabase: RoomDatabase() {
             return Instance ?: synchronized(this){
                 Room
                     .databaseBuilder(context, TodoDatabase::class.java, "todo_database")
+                    .addMigrations(TODO_MIGRATION_1_2, TODO_MIGRATION_2_3)
                     .build()
                     .also{Instance = it}
             }
@@ -26,3 +27,4 @@ abstract class TodoDatabase: RoomDatabase() {
 }
 
 //The DAO belongs to the database, and the TodoRepository belongs to the rest of your codebase.
+

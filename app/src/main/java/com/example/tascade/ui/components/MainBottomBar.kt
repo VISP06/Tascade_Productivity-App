@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
@@ -40,6 +41,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.tascade.navigation.AppRoutes
 import com.example.tascade.ui.theme.BebasNeue
+import com.example.tascade.ui.theme.TascadeTheme
 
 @Preview
 @Composable
@@ -52,10 +54,10 @@ fun MainBottomBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color(0xFFF2C300))
+            .background(TascadeTheme.colors.highlight)
             .navigationBarsPadding()
             .height(80.dp)
-            .border(width = 3.dp, color = Color.Black)
+            .border(width = 3.dp, color = TascadeTheme.colors.border)
 
     ){
         Row(
@@ -122,6 +124,23 @@ fun MainBottomBar(
                     } })
                 }
             }
+            AnimatedContent(
+                targetState = (currentRoute == AppRoutes.PROFILE)
+            ) { isActive ->
+                if (isActive) {
+                    ProfileIconFocused()
+                } else {
+                    ProfileIconDefault(onProfileClick = {
+                        navController.navigate(AppRoutes.PROFILE) {
+                            popUpTo(navController.graph.startDestinationId) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    })
+                }
+            }
         }
 
     }
@@ -135,7 +154,7 @@ fun TaskIconFocused(modifier:Modifier = Modifier) {
         modifier
             .height(80.dp)
             .clip(shape = RectangleShape)
-            .background(Color.Black)
+            .background(TascadeTheme.colors.border)
             .aspectRatio(1f)
     ) {
         Box(
@@ -143,8 +162,8 @@ fun TaskIconFocused(modifier:Modifier = Modifier) {
             Modifier
                 .fillMaxSize()
                 .offset(x = (-4).dp, y = (-4).dp)
-                .background(color = Color(0xFF7B1FA2), shape = RectangleShape)
-                .border(2.dp, color = Color.Black),
+                .background(color = TascadeTheme.colors.secondary, shape = RectangleShape)
+                .border(2.dp, color = TascadeTheme.colors.border),
             contentAlignment = Alignment.Center
 
         ){
@@ -155,11 +174,11 @@ fun TaskIconFocused(modifier:Modifier = Modifier) {
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
-                    tint = Color.White
+                    tint = TascadeTheme.colors.onPrimary
                 )
                 Text(
                     text = "TASKS",
-                    color = Color.White,
+                    color = TascadeTheme.colors.onPrimary,
                     style = androidx.compose.ui.text.TextStyle(
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
@@ -179,27 +198,27 @@ fun TimerIconFocused(modifier: Modifier = Modifier) {
             .height(80.dp)
             .clip(shape = RectangleShape)
             .aspectRatio(1f) //helps in making the square shape
-            .background(Color.Black)
+            .background(TascadeTheme.colors.border)
             
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .offset(x = (-4).dp, y = (-4).dp)
-                .background(Color(0xFF7B1FA2))
-                .border(width = 3.dp, color = Color.Black),
+                .background(TascadeTheme.colors.secondary)
+                .border(width = 3.dp, color = TascadeTheme.colors.border),
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(
                     imageVector = Icons.Default.Timer,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = TascadeTheme.colors.onPrimary,
                     modifier = Modifier.size(28.dp)
                 )
                 Text(
                     text = "TIMER",
-                    color = Color.White,
+                    color = TascadeTheme.colors.onPrimary,
                     style = androidx.compose.ui.text.TextStyle(
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
@@ -217,7 +236,7 @@ fun TimerIconDefault(modifier: Modifier = Modifier,onTimerClick:()->Unit){
         modifier = modifier
             .height(80.dp)
             .aspectRatio(1f)
-            .background(color = Color(0xFFF2C300))
+            .background(color = TascadeTheme.colors.highlight)
             .clickable(
                 onClick = {
                     onTimerClick()
@@ -230,11 +249,11 @@ fun TimerIconDefault(modifier: Modifier = Modifier,onTimerClick:()->Unit){
                 imageVector = Icons.Default.Timer,
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
-                tint = Color.Black
+                tint = TascadeTheme.colors.onHighlight
             )
             Text(
                 text = "Timer",
-                color = Color.Black,
+                color = TascadeTheme.colors.onHighlight,
                 style = androidx.compose.ui.text.TextStyle(
                     fontWeight = FontWeight.Bold,
                     fontFamily = BebasNeue,
@@ -251,7 +270,7 @@ fun TaskIconDefault(modifier: Modifier = Modifier, onTaskClick:()->Unit){
         modifier = modifier
             .height(80.dp)
             .aspectRatio(1f)
-            .background(color = Color(0xFFF2C300))
+            .background(color = TascadeTheme.colors.highlight)
             .clickable(
                 onClick = {
                     onTaskClick()
@@ -264,11 +283,11 @@ fun TaskIconDefault(modifier: Modifier = Modifier, onTaskClick:()->Unit){
                 imageVector = Icons.Default.CheckCircle,
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
-                tint = Color.Black
+                tint = TascadeTheme.colors.onHighlight
             )
             Text(
                 text = "TASKS",
-                color = Color.Black,
+                color = TascadeTheme.colors.onHighlight,
                 style = androidx.compose.ui.text.TextStyle(
                     fontWeight = FontWeight.Bold,
                     fontFamily = BebasNeue,
@@ -286,26 +305,26 @@ fun NotesIconFocused(modifier: Modifier = Modifier) {
             .height(80.dp)
             .clip(shape = RectangleShape)
             .aspectRatio(1f)
-            .background(Color.Black)
+            .background(TascadeTheme.colors.border)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .offset(x = (-4).dp, y = (-4).dp)
-                .background(Color(0xFF7B1FA2))
-                .border(width = 3.dp, color = Color.Black),
+                .background(TascadeTheme.colors.secondary)
+                .border(width = 3.dp, color = TascadeTheme.colors.border),
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(
                     imageVector = Icons.Default.Star,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = TascadeTheme.colors.onPrimary,
                     modifier = Modifier.size(28.dp)
                 )
                 Text(
                     text = "NOTES",
-                    color = Color.White,
+                    color = TascadeTheme.colors.onPrimary,
                     style = androidx.compose.ui.text.TextStyle(
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
@@ -323,7 +342,7 @@ fun NotesIconDefault(modifier: Modifier = Modifier, onNotesClick: () -> Unit) {
         modifier = modifier
             .height(80.dp)
             .aspectRatio(1f)
-            .background(color = Color(0xFFF2C300))
+            .background(color = TascadeTheme.colors.highlight)
             .clickable(
                 onClick = {
                     onNotesClick()
@@ -336,11 +355,78 @@ fun NotesIconDefault(modifier: Modifier = Modifier, onNotesClick: () -> Unit) {
                 imageVector = Icons.Default.Star,
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
-                tint = Color.Black
+                tint = TascadeTheme.colors.onHighlight
             )
             Text(
                 text = "NOTES",
-                color = Color.Black,
+                color = TascadeTheme.colors.onHighlight,
+                style = androidx.compose.ui.text.TextStyle(
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = BebasNeue,
+                    fontSize = 12.sp
+                )
+            )
+        }
+    }
+}
+@Composable
+fun ProfileIconFocused(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .height(80.dp)
+            .clip(shape = RectangleShape)
+            .aspectRatio(1f)
+            .background(TascadeTheme.colors.border)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .offset(x = (-4).dp, y = (-4).dp)
+                .background(TascadeTheme.colors.secondary)
+                .border(width = 3.dp, color = TascadeTheme.colors.border),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = null,
+                    tint = TascadeTheme.colors.onPrimary,
+                    modifier = Modifier.size(28.dp)
+                )
+                Text(
+                    text = "PROFILE",
+                    color = TascadeTheme.colors.onPrimary,
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        fontFamily = BebasNeue
+                    )
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ProfileIconDefault(modifier: Modifier = Modifier, onProfileClick: () -> Unit) {
+    Box(
+        modifier = modifier
+            .height(80.dp)
+            .aspectRatio(1f)
+            .background(color = TascadeTheme.colors.highlight)
+            .clickable(onClick = { onProfileClick() }),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                imageVector = Icons.Default.Person,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = TascadeTheme.colors.onHighlight
+            )
+            Text(
+                text = "PROFILE",
+                color = TascadeTheme.colors.onHighlight,
                 style = androidx.compose.ui.text.TextStyle(
                     fontWeight = FontWeight.Bold,
                     fontFamily = BebasNeue,

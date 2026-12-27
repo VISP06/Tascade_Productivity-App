@@ -7,12 +7,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Compress
-import androidx.compose.material.icons.filled.Expand
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,14 +34,18 @@ fun FullScreenMode(
     timeString: String,
     pomodoroViewModel: PomodoroViewModel,
     modifier: Modifier = Modifier,
+    isDark: Boolean = false,
+    onToggleDark: () -> Unit = {},
     onExpand: () -> Unit
 ) {
     val isWorkSession by pomodoroViewModel.isWorkSession.collectAsState()
+    val fg = if (isDark) Color(0xFFF5F5F5) else Color.Black
+    val shadow = fg
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(if (isDark) Color(0xFF0A0A0A) else Color.White)
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -44,34 +53,35 @@ fun FullScreenMode(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(color = Color.Black)
+                .background(color = shadow)
         )
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .offset(x = (-8).dp, y = (-8).dp)
-                .background(color = if(pomodoroViewModel.isWorkSession.collectAsState().value) {Color.White} else { Color.Cyan })
-                .border(width = 4.dp, color = Color.Black),
+                .background(color = if (isDark) { if (isWorkSession) Color(0xFF121212) else Color(0xFF0D2B33) } else if (isWorkSession) Color.White else Color.Cyan)
+                .border(width = 4.dp, color = fg),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Default.Compress,
                 contentDescription = "Exit Fullscreen",
-                tint = Color.Black,
+                tint = fg,
                 modifier = Modifier
                     .padding(16.dp)
                     .size(32.dp)
                     .align(Alignment.TopEnd)
                     .clickable { onExpand() }
             )
+            DarkModeToggle(isDark = isDark, onClick = onToggleDark, modifier = Modifier.padding(16.dp).align(Alignment.TopStart))
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
                     text = if (isWorkSession) "WORK SESSION" else "BREAK TIME",
-                    color = Color(0xFF7B1FA2),
+                    color = if (isDark) Color(0xFFCE93D8) else Color(0xFF7B1FA2),
                     style = TextStyle(
                         fontSize = 32.sp,
                         fontFamily = BebasNeue,
@@ -82,7 +92,7 @@ fun FullScreenMode(
 
                 Text(
                     text = timeString,
-                    color = Color.Black,
+                    color = fg,
                     style = TextStyle(
                         fontSize = 120.sp,
                         fontWeight = FontWeight.Bold,
@@ -90,6 +100,32 @@ fun FullScreenMode(
                     )
                 )
             }
+        }
+    }
+}
+@Composable
+private fun DarkModeToggle(isDark: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val ink = if (isDark) Color(0xFFF5F5F5) else Color.Black
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val offset by animateDpAsState(if (pressed) 0.dp else 4.dp, label = "darkTogglePress")
+    Box(modifier = modifier.size(44.dp)) {
+        Box(modifier = Modifier.matchParentSize().offset(x = 4.dp, y = 4.dp).background(ink))
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .offset(x = 4.dp - offset, y = 4.dp - offset)
+                .background(if (isDark) Color(0xFFFACC15) else Color(0xFF1A237E))
+                .border(2.dp, ink)
+                .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
+                contentDescription = if (isDark) "Switch to light mode" else "Switch to dark mode",
+                tint = if (isDark) Color.Black else Color.White,
+                modifier = Modifier.size(24.dp)
+            )
         }
     }
 }

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.tascade.ui.theme.BebasNeue
+import com.example.tascade.ui.theme.TascadeTheme
 
 /** Neo-brutalist yes/no dialog with a black offset shadow. */
 @Composable
@@ -40,34 +41,34 @@ fun ConfirmDialog(
         Box(
             modifier = Modifier
                 .width(300.dp)
-                .background(Color.Black)
+                .background(TascadeTheme.colors.border)
                 .padding(start = 5.dp, top = 5.dp)
         ) {
             Column(
                 Modifier
                     .offset(x = (-4).dp, y = (-4).dp)
-                    .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
-                    .background(Color.White)
+                    .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
+                    .background(TascadeTheme.colors.surface)
                     .fillMaxWidth()
                     .padding(16.dp)
             ) {
-                Text(text = title, color = Color.Black, fontSize = 32.sp, fontFamily = BebasNeue, fontWeight = FontWeight.Bold)
+                Text(text = title, color = TascadeTheme.colors.onSurface, fontSize = 32.sp, fontFamily = BebasNeue, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Text(text = message, color = Color.Black, fontSize = 16.sp)
+                Text(text = message, color = TascadeTheme.colors.onSurface, fontSize = 16.sp)
                 Spacer(Modifier.height(20.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     OutlinedButton(
                         onClick = onDismiss,
                         shape = RectangleShape,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.White),
-                        border = BorderStroke(3.dp, Color.Black)
-                    ) { Text("Cancel", color = Color.Black, fontWeight = FontWeight.Bold) }
+                        colors = ButtonDefaults.buttonColors(containerColor = TascadeTheme.colors.surface),
+                        border = BorderStroke(3.dp, TascadeTheme.colors.border)
+                    ) { Text("Cancel", color = TascadeTheme.colors.onSurface, fontWeight = FontWeight.Bold) }
                     OutlinedButton(
                         onClick = onConfirm,
                         shape = RectangleShape,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                        border = BorderStroke(3.dp, Color.Black)
-                    ) { Text(confirmLabel, color = Color.White, fontWeight = FontWeight.Bold) }
+                        colors = ButtonDefaults.buttonColors(containerColor = TascadeTheme.colors.danger),
+                        border = BorderStroke(3.dp, TascadeTheme.colors.border)
+                    ) { Text(confirmLabel, color = TascadeTheme.colors.onPrimary, fontWeight = FontWeight.Bold) }
                 }
             }
         }

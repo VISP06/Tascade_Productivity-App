@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tascade.PomodoroViewModel
 import com.example.tascade.ui.theme.BebasNeue
+import com.example.tascade.ui.theme.TascadeTheme
 
 @Composable
 fun PomodoroBoard(
@@ -42,21 +43,21 @@ fun PomodoroBoard(
         modifier = modifier
             .height(250.dp)
             .aspectRatio(1.5f)
-            .background(color = Color.Black)
+            .background(color = TascadeTheme.colors.border)
             .fillMaxWidth(0.9f)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .offset(x = (-4).dp, y = (-4).dp)
-                .background(color = if(pomodoroViewModel.isWorkSession.collectAsState().value) {Color.White} else { Color.Cyan })
-                .border(color = Color.Black, shape = RectangleShape, width = 2.dp),
+                .background(color = if(pomodoroViewModel.isWorkSession.collectAsState().value) {TascadeTheme.colors.surface} else { TascadeTheme.colors.breakSurface })
+                .border(color = TascadeTheme.colors.border, shape = RectangleShape, width = 2.dp),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Default.Expand,
                 contentDescription = "Exit Fullscreen",
-                tint = Color.Black,
+                tint = TascadeTheme.colors.onSurface,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(12.dp)
@@ -69,7 +70,7 @@ fun PomodoroBoard(
             ) {
                 Text(
                     text = sessionText,
-                    color = Color(0xFF7B1FA2),
+                    color = TascadeTheme.colors.secondaryText,
                     style = TextStyle(
                         fontSize = 24.sp,
                         fontFamily = BebasNeue,
@@ -79,7 +80,7 @@ fun PomodoroBoard(
                 )
                 Text(
                     text = timeString,
-                    color = Color.Black,
+                    color = TascadeTheme.colors.onSurface,
                     style = TextStyle(
                         fontSize = 100.sp,
                         fontWeight = FontWeight.Bold,

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tascade.PomodoroViewModel
 import com.example.tascade.ui.theme.BebasNeue
+import com.example.tascade.ui.theme.TascadeTheme
 
 @Composable
 fun StartButton(
@@ -35,7 +36,7 @@ fun StartButton(
         modifier = modifier
             .height(80.dp)
             .aspectRatio(3f)
-            .background(color = Color.Black)
+            .background(color = TascadeTheme.colors.border)
             .fillMaxWidth(0.9f)
             .clickable(
                 onClick = {
@@ -47,14 +48,14 @@ fun StartButton(
             modifier
                 .height(80.dp)
                 .offset(x = (-4).dp, y = (-4).dp)
-                .background(color = Color(0xFF1A237E))
-                .border(color = Color.Black, shape = RectangleShape, width = 2.dp)
+                .background(color = TascadeTheme.colors.primary)
+                .border(color = TascadeTheme.colors.border, shape = RectangleShape, width = 2.dp)
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center
         ){
             Text(
                 text = "START",
-                color = Color.White,
+                color = TascadeTheme.colors.onPrimary,
                 style = TextStyle(
                     fontWeight = FontWeight.Bold,
                     fontSize = 24.sp,
@@ -74,7 +75,7 @@ fun PauseButton(
         modifier = modifier
             .height(80.dp)
             .aspectRatio(3f)
-            .background(color = Color.Black)
+            .background(color = TascadeTheme.colors.border)
             .fillMaxWidth(0.9f)
             .clickable(
                 onClick = {
@@ -86,14 +87,14 @@ fun PauseButton(
             modifier
                 .height(80.dp)
                 .offset(x = (-4).dp, y = (-4).dp)
-                .background(color = Color.Red)
-                .border(color = Color.Black, shape = RectangleShape, width = 2.dp)
+                .background(color = TascadeTheme.colors.pause)
+                .border(color = TascadeTheme.colors.border, shape = RectangleShape, width = 2.dp)
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center
         ){
             Text(
                 text = "PAUSE",
-                color = Color.White,
+                color = TascadeTheme.colors.onPrimary,
                 style = TextStyle(
                     fontWeight = FontWeight.Bold,
                     fontSize = 24.sp,
@@ -118,7 +119,7 @@ fun ResetButton(
         modifier = modifier
             .height(80.dp)
             .aspectRatio(3f)
-            .background(color = Color.Black)
+            .background(color = TascadeTheme.colors.border)
             .fillMaxWidth(0.9f)
             .clickable(
                 onClick = {
@@ -131,15 +132,15 @@ fun ResetButton(
             modifier
                 .height(80.dp)
                 .offset(x = pressAnimationScale, y = pressAnimationScale)
-                .background(color = Color.White)
-                .border(color = Color.Black, shape = RectangleShape, width = 2.dp)
+                .background(color = TascadeTheme.colors.surface)
+                .border(color = TascadeTheme.colors.border, shape = RectangleShape, width = 2.dp)
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center
 
         ){
             Text(
                 text = "RESET",
-                color = Color.Black,
+                color = TascadeTheme.colors.onSurface,
                 style = TextStyle(
                     fontWeight = FontWeight.Bold,
                     fontSize = 24.sp,

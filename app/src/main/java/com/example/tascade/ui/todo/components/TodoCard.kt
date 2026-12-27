@@ -19,6 +19,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.foundation.layout.Column
+import com.example.tascade.util.formatDeadline
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,8 +37,10 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tascade.R
+import com.example.tascade.model.Recurrence
 import com.example.tascade.model.Todo
 import com.example.tascade.ui.theme.BebasNeue
+import com.example.tascade.ui.theme.TascadeTheme
 
 
 @Composable
@@ -42,7 +49,8 @@ fun TodoCard(
     onCheckedChange: () -> Unit,
     modifier: Modifier = Modifier,
     isCurrentlyChecked: Boolean,
-
+    onEditClick: () -> Unit = {},
+    now: Long = System.currentTimeMillis(),
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -52,7 +60,7 @@ fun TodoCard(
     Box(
         modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(Color.Black)
+            .background(TascadeTheme.colors.border)
             .padding(start = 5.dp, top = 5.dp)
             .fillMaxWidth(0.9f)
     ) {
@@ -60,9 +68,9 @@ fun TodoCard(
 
             Modifier
                 .offset(x = scale, y = scale)
-                .border(width = 2.dp, color = Color.Black, shape = RoundedCornerShape(8.dp))
+                .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RoundedCornerShape(8.dp))
                 .background(
-                    color = if(isCurrentlyChecked) Color.LightGray else Color.White,
+                    color = if(isCurrentlyChecked) TascadeTheme.colors.surfaceMuted else TascadeTheme.colors.surface,
                     shape = RoundedCornerShape(8.dp)
                 )
                 .fillMaxWidth()
@@ -73,13 +81,35 @@ fun TodoCard(
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 TodoCheckBox(onCheckedChange = onCheckedChange, isCurrentlyChecked = isCurrentlyChecked, interactionSource = interactionSource)
+                Column(Modifier.weight(1f)) {
                     Text(
                         text = task.title,
-                        color = Color(0xFF1A237E),
+                        color = TascadeTheme.colors.accent,
                         fontSize = 32.sp,
                         fontFamily = BebasNeue,
                         textDecoration = if(isCurrentlyChecked) TextDecoration.LineThrough else null
                     )
+                    if (task.recurrence != Recurrence.NONE) {
+                        Text(
+                            text = "REPEATS " + task.recurrence.label.uppercase(),
+                            color = TascadeTheme.colors.onSurface,
+                            fontSize = 18.sp,
+                            fontFamily = BebasNeue
+                        )
+                    }
+                    task.deadline?.let { deadline ->
+                        val overdue = task.isOverdue(now)
+                        Text(
+                            text = (if (overdue) "OVERDUE Ãƒâ€šÃ‚Â· " else "DUE Ãƒâ€šÃ‚Â· ") + formatDeadline(deadline),
+                            color = if (overdue) TascadeTheme.colors.overdue else TascadeTheme.colors.onSurface,
+                            fontSize = 18.sp,
+                            fontFamily = BebasNeue
+                        )
+                    }
+                }
+                IconButton(onClick = onEditClick) {
+                    Icon(imageVector = Icons.Default.Edit, contentDescription = "Edit task", tint = TascadeTheme.colors.onSurface)
+                }
             }
         }
     }
@@ -91,13 +121,13 @@ fun TodoCheckBox(modifier:Modifier = Modifier, onCheckedChange: () -> Unit, isCu
     Box(
         modifier = Modifier
             .size(28.dp)
-            .border(width = 3.dp, color = Color.Black)
+            .border(width = 3.dp, color = TascadeTheme.colors.border)
             .background(
                 color = if (isCurrentlyChecked) {
-                    Color.Yellow
+                    TascadeTheme.colors.checkFill
 
                 } else {
-                    Color.White
+                    TascadeTheme.colors.surface
                 }
             )
             .clickable(
@@ -113,7 +143,7 @@ fun TodoCheckBox(modifier:Modifier = Modifier, onCheckedChange: () -> Unit, isCu
             Icon(
                 painter = painterResource(id = R.drawable.check),
                 contentDescription = null,
-                tint = Color.Black,
+                tint = TascadeTheme.colors.onHighlight,
                 modifier = Modifier.size(18.dp)
             )
 

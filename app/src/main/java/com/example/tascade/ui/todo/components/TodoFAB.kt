@@ -26,9 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.example.tascade.model.Recurrence
+import com.example.tascade.ui.theme.TascadeTheme
 
 @Composable
-fun TodoFAB(modifier: Modifier = Modifier, onAddClicked:(titleInput:String)->Unit) {
+fun TodoFAB(modifier: Modifier = Modifier, onAddClicked:(titleInput:String, deadline: Long?, recurrence: Recurrence)->Unit) {
     val context = LocalContext.current
     val sounds = remember { SoundManager.get(context) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
@@ -42,12 +44,19 @@ fun TodoFAB(modifier: Modifier = Modifier, onAddClicked:(titleInput:String)->Uni
 
 
     if (showAddDialog) {
-        AddTodoDialog(showAddDialog, onDismiss = { showAddDialog = false }, onAddClicked = onAddClicked)
+        TaskDialog(
+            heading = "NEW TASK",
+            confirmLabel = "Add Task",
+            initialTitle = "",
+            initialDeadline = null,
+            onDismiss = { showAddDialog = false },
+            onConfirm = onAddClicked
+        )
     }
     Box(
         modifier
             .clip(CircleShape)
-            .background(Color.Black)
+            .background(TascadeTheme.colors.border)
             .offset(x = scale, y = scale)
     ) {
         LargeFloatingActionButton(
@@ -56,17 +65,17 @@ fun TodoFAB(modifier: Modifier = Modifier, onAddClicked:(titleInput:String)->Uni
                 sounds.play(Sound.BUTTON_PRESS)
             },
             shape = CircleShape,
-            containerColor = Color(0xFF1A237E),
+            containerColor = TascadeTheme.colors.primary,
             interactionSource = interactionSource,
             modifier = Modifier
-                .border(3.dp, Color.Black, shape = CircleShape)
+                .border(3.dp, TascadeTheme.colors.border, shape = CircleShape)
         ) {
             Icon(
                 Icons.Filled.Add,
                 "Floating action button.",
                 modifier = Modifier
                     .size(50.dp),
-                tint = Color.White
+                tint = TascadeTheme.colors.onPrimary
             )
         }
     }
