@@ -3,9 +3,7 @@ package com.example.tascade.ui.pomodoro.components
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,87 +15,50 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
+/** A hold must last this long before it starts repeating. A shorter press is a single tap. */
+internal const val HOLD_REPEAT_DELAY_MS = 400L
+internal const val HOLD_REPEAT_INTERVAL_MS = 100L
 
 @Composable
 fun IncrementButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
-
-){
-    var interactionSource = remember { MutableInteractionSource() }
-    val isTapped by interactionSource.collectIsPressedAsState()
-    val pressAnimationScale by animateDpAsState(
-        targetValue = if(isTapped) 0.dp else -4.dp
-    )
-    val isHolding by interactionSource.collectIsPressedAsState()
-    LaunchedEffect(isHolding) {
-        if(isHolding){
-            while(isHolding){
-                delay(100L)
-                onClick()
-            }
-        }
-    }
-    Box(
-        modifier = modifier
-            .height(40.dp)
-            .aspectRatio(1f)
-            .background(color = Color.Black)
-            .fillMaxWidth(0.9f)
-    ) {
-        Box(
-            modifier
-                .height(40.dp)
-                .offset(x = pressAnimationScale, y = pressAnimationScale)
-                .background(color = Color.White)
-                .border(color = Color.Black, shape = RectangleShape, width = 2.dp)
-                .fillMaxWidth()
-                .clickable(
-                    onClick = onClick,
-                    interactionSource = interactionSource,
-                    indication = null
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.Filled.Add,
-                contentDescription = null,
-                modifier = Modifier.size(25.dp),
-                tint = Color.Black
-            )
-        }
-    }
-}
+) = AdjusterButton(Icons.Filled.Add, modifier, onClick)
 
 @Composable
 fun DecrementButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
-){
-    var interactionSource = remember { MutableInteractionSource() }
-    val isTapped by interactionSource.collectIsPressedAsState()
+) = AdjusterButton(Icons.Default.Remove, modifier, onClick)
+
+@Composable
+private fun AdjusterButton(
+    icon: ImageVector,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    val currentOnClick by rememberUpdatedState(onClick)
+    val scope = rememberCoroutineScope()
+    var isPressed by remember { mutableStateOf(false) }
     val pressAnimationScale by animateDpAsState(
-        targetValue = if(isTapped) 0.dp else -4.dp
+        targetValue = if (isPressed) 0.dp else -4.dp
     )
-    val isHolding by interactionSource.collectIsPressedAsState()
-    LaunchedEffect(isHolding) {
-        if(isHolding){
-            while(isHolding){
-                delay(100L)
-                onClick()
-            }
-        }
-    }
     Box(
         modifier = modifier
             .height(40.dp)
@@ -112,15 +73,31 @@ fun DecrementButton(
                 .background(color = Color.White)
                 .border(color = Color.Black, shape = RectangleShape, width = 2.dp)
                 .fillMaxWidth()
-                .clickable(
-                    onClick = onClick,
-                    interactionSource = interactionSource,
-                    indication = null
-                ),
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onPress = {
+                            isPressed = true
+                            var repeating = false
+                            val repeatJob = scope.launch {
+                                delay(HOLD_REPEAT_DELAY_MS)
+                                repeating = true
+                                while (true) {
+                                    currentOnClick()
+                                    delay(HOLD_REPEAT_INTERVAL_MS)
+                                }
+                            }
+                            val released = tryAwaitRelease()
+                            repeatJob.cancel()
+                            isPressed = false
+                            // A quick press and release is exactly one step.
+                            if (released && !repeating) currentOnClick()
+                        }
+                    )
+                },
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Default.Remove,
+                imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(25.dp),
                 tint = Color.Black
