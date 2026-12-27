@@ -1,4 +1,4 @@
-package com.example.tascade.ui.notes
+﻿package com.example.tascade.ui.notes
 
 import com.example.tascade.sound.Sound
 import com.example.tascade.sound.SoundManager
@@ -44,13 +44,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tascade.model.Note
+import com.example.tascade.model.Folder
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.example.tascade.ui.theme.BebasNeue
 import com.example.tascade.util.halftoneBackground
 
 @Composable
 fun NoteEditScreen(
     note: Note?,
-    onSaveClick: (title: String, content: String) -> Unit,
+    folders: List<Folder> = emptyList(),
+    onSaveClick: (title: String, content: String, folderId: Int?) -> Unit,
     onNavigateUp: () -> Unit,
     globalPadding: PaddingValues
 ) {
@@ -59,6 +63,7 @@ fun NoteEditScreen(
     // Saveable so the draft survives rotation and process death.
     var title by rememberSaveable { mutableStateOf("") }
     var content by rememberSaveable { mutableStateOf("") }
+    var folderId by rememberSaveable { mutableStateOf<Int?>(null) }
     // The stored note is copied into the draft once. Later emissions (or a restored draft) never overwrite it.
     var draftSeeded by rememberSaveable { mutableStateOf(false) }
 
@@ -66,6 +71,7 @@ fun NoteEditScreen(
         if (note != null && !draftSeeded) {
             title = note.title
             content = note.content
+            folderId = note.folderId
             draftSeeded = true
         }
     }
@@ -153,6 +159,27 @@ fun NoteEditScreen(
                     singleLine = true
                 )
 
+                // Folder picker (one folder per note)
+                Column {
+                    Text(
+                        text = "Folder",
+                        color = Color.Black,
+                        fontSize = 18.sp,
+                        fontFamily = BebasNeue,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        NeoChip("NO FOLDER", folderId == null, { folderId = null })
+                        folders.forEach { f ->
+                            NeoChip(f.name.uppercase(), folderId == f.id, { folderId = f.id })
+                        }
+                    }
+                }
+
                 // Content Input (expanded height)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -204,7 +231,7 @@ fun NoteEditScreen(
                             onClick = {
                                 if (title.isNotBlank() || content.isNotBlank()) {
                                     sounds.play(Sound.PAGE_TURN)
-                                    onSaveClick(title, content)
+                                    onSaveClick(title, content, folderId)
                                     onNavigateUp()
                                 }
                             },
