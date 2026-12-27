@@ -123,6 +123,11 @@ class TimerDataStore internal constructor(
                 workDuration = workDuration,
                 breakDuration = breakDuration
             )
+            // Legacy saves have no touched flag and derive it from the durations.
+            // Persist it before the duration changes so a partial session stays protected.
+            if (prefs[IS_SESSION_TOUCHED] == null) {
+                prefs[IS_SESSION_TOUCHED] = isTouched
+            }
             prefs[if (isWorkTarget) WORK_DURATION else BREAK_DURATION] = newDuration
             if (!isRunning && isWork == isWorkTarget && !isTouched) {
                 prefs[TIME_REMAINING] = newDuration

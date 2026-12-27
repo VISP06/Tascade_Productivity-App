@@ -191,15 +191,28 @@ class PomodoroViewModel : ViewModel {
         restoreJob = null
         if (isRestorePending) {
             isRestorePending = false
-            val hasWorkDelta = pendingWorkDurationDelta != 0
-            val hasBreakDelta = pendingBreakDurationDelta != 0
+            val workDelta = pendingWorkDurationDelta
+            val breakDelta = pendingBreakDurationDelta
+            val hasWorkDelta = workDelta != 0
+            val hasBreakDelta = breakDelta != 0
             pendingWorkDurationDelta = 0
             pendingBreakDurationDelta = 0
-            if (hasWorkDelta) {
-                enqueueWorkDurationSave(_workDuration.value)
-            }
-            if (hasBreakDelta) {
-                enqueueBreakDurationSave(_breakDuration.value)
+            if (hasWorkDelta || hasBreakDelta) {
+                // The saved durations were never read, so apply the edits relative to them.
+                viewModelScope.launch {
+                    editMutex.withLock {
+                        val saved = savedStateFlow.first()
+                        val work = (saved.workDuration + workDelta).coerceIn(MIN_WORK_DURATION, MAX_WORK_DURATION)
+                        val brk = (saved.breakDuration + breakDelta).coerceIn(MIN_BREAK_DURATION, MAX_BREAK_DURATION)
+                        _workDuration.value = work
+                        _breakDuration.value = brk
+                        if (!_isRunning.value && isSessionUntouched) {
+                            _timerValue.value = if (_isWorkSession.value) work else brk
+                        }
+                        if (work != saved.workDuration) saveWorkDuration(work)
+                        if (brk != saved.breakDuration) saveBreakDuration(brk)
+                    }
+                }
             }
         }
     }

@@ -1333,10 +1333,10 @@ class PomodoroRestoreTest {
                 )
             )
 
-            assertEquals(1560, viewModel.workDuration.value)
+            assertEquals(1860, viewModel.workDuration.value)
             assertEquals(1560, viewModel.timerValue.value)
             assertTrue(viewModel.isRunning.value)
-            assertEquals(listOf(1560), savedWork)
+            assertEquals(listOf(1860), savedWork)
             assertEquals(
                 listOf(SavedCall(timeRemaining = 1560, isWork = true, isRunning = true, targetTime = now + 1_560_000L)),
                 savedCalls
@@ -1653,4 +1653,60 @@ class PomodoroRestoreTest {
             defaultBreakStore.savedStateFlow.first()
         )
     }
-}
+
+    @Test
+    fun earlyStartWithPendingEdit_appliesEditRelativeToSavedCustomDuration() {
+        val deferred = CompletableDeferred<SavedTimerState>()
+        val savedWork = mutableListOf<Int>()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val viewModel = PomodoroViewModel(
+                savedStateFlow = flow { emit(deferred.await()) },
+                saveTimerState = { _, _, _, _ -> },
+                nowMillis = { 1_000_000L },
+                scope = scope,
+                saveWorkDuration = { savedWork.add(it) }
+            )
+
+            viewModel.increaseWorkTime()
+            viewModel.startTimer()
+            deferred.complete(
+                SavedTimerState(
+                    targetTime = 0L,
+                    timeRemaining = 1800,
+                    isRunning = false,
+                    isWork = true,
+                    workDuration = 1800,
+                    breakDuration = 300,
+                    isSessionTouched = false
+                )
+            )
+
+            assertEquals(1860, viewModel.workDuration.value)
+            assertEquals(listOf(1860), savedWork)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun timerDataStore_legacyPausedPartialSessionStaysTouchedAfterDurationEdit() = runBlocking {
+        val prefs = InMemoryPreferencesDataStore()
+        prefs.edit {
+            it[TimerDataStore.IS_WORK] = true
+            it[TimerDataStore.IS_RUNNING] = false
+            it[TimerDataStore.TIME_REMAINING] = 1200
+        }
+        val store = TimerDataStore(prefs)
+        assertTrue(store.savedStateFlow.first().isSessionTouched)
+
+        store.saveWorkDuration(1200)
+
+        val state = store.savedStateFlow.first()
+        assertEquals(1200, state.workDuration)
+        assertEquals(1200, state.timeRemaining)
+        assertTrue(state.isSessionTouched)
+
+        store.saveWorkDuration(1800)
+        assertEquals(1200, store.savedStateFlow.first().timeRemaining)
+    }}
