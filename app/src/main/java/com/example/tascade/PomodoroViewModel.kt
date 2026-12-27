@@ -302,6 +302,11 @@ class PomodoroViewModel : ViewModel {
         }
     }
 
+    /** Suspends until the saved state has been applied, so widget commands act on the real timer. */
+    suspend fun awaitRestore() {
+        restoreJob?.join()
+    }
+
     fun pauseTimer() {
         cancelRestore()
         _isRunning.value = false

@@ -2,7 +2,13 @@ package com.example.tascade.ui
 
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.delay
+import com.example.tascade.widget.TascadeWidgetProvider
+import com.example.tascade.widget.WidgetCommand
+import com.example.tascade.widget.WidgetCommands
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,6 +57,24 @@ fun TascadeApp() {
                 sessionScope.launch { sessionRepository.insertSession(FocusSession(startedAt = startedAt, endedAt = endedAt, durationSeconds = seconds)) }
             }
         )
+        LaunchedEffect(pvm) {
+            WidgetCommands.flow.collect { command ->
+                pvm.awaitRestore()
+                when (command) {
+                    WidgetCommand.START -> pvm.startTimer()
+                    WidgetCommand.PAUSE -> if (pvm.isRunning.value) pvm.pauseTimer()
+                    WidgetCommand.RESET -> pvm.resetTimer()
+                }
+                WidgetCommands.consumed()
+            }
+        }
+        // Keep the home screen widget in step with the timer. The short delay lets the new state reach DataStore first.
+        val timerRunning by pvm.isRunning.collectAsState()
+        val timerIsWork by pvm.isWorkSession.collectAsState()
+        LaunchedEffect(timerRunning, timerIsWork) {
+            delay(500)
+            TascadeWidgetProvider.refresh(context)
+        }
         TascadeNavGraph(
             navController = navController,
             innerPadding = innerPadding,

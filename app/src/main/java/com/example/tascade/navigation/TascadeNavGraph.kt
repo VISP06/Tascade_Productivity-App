@@ -1,4 +1,4 @@
-﻿package com.example.tascade.navigation
+package com.example.tascade.navigation
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
@@ -54,6 +54,8 @@ fun TascadeNavGraph(
     val notesViewModel: NotesViewModel = viewModel(factory = NotesViewModelFactory(notesRepository))
     val todoRepository = remember { OfflineTodoRepository(TodoDatabase.getDatabase(context).todoDao()) }
     val todoViewModel: TodoViewModel = viewModel(factory = TodoViewModelFactory(todoRepository, AndroidTaskReminders(context)))
+    val widgetTasks by todoViewModel.todos.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(widgetTasks) { com.example.tascade.widget.TascadeWidgetProvider.refresh(context) }
 
     NavHost(
         navController = navController,
