@@ -51,6 +51,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.example.tascade.PomodoroViewModel
 import com.example.tascade.R
+import com.example.tascade.data.UiPreferences
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.example.tascade.ui.pomodoro.components.DecrementButton
 import com.example.tascade.ui.pomodoro.components.FullScreenMode
 import com.example.tascade.ui.pomodoro.components.IncrementButton
@@ -136,8 +139,18 @@ fun PomodoroScreen(
         }
     }
 
+    val uiPrefs = remember(context) { UiPreferences(context.applicationContext) }
+    val isDark by uiPrefs.fullScreenDark.collectAsState(initial = false)
+    val prefScope = rememberCoroutineScope()
+
     if(isFullScreen){
-        FullScreenMode(timeString = timeString, pomodoroViewModel = pomodoroViewModel, onExpand = onFullScreenToggle)
+        FullScreenMode(
+            timeString = timeString,
+            pomodoroViewModel = pomodoroViewModel,
+            isDark = isDark,
+            onToggleDark = { prefScope.launch { uiPrefs.setFullScreenDark(!isDark) } },
+            onExpand = onFullScreenToggle
+        )
     }else {
         Scaffold(
             topBar = { TodoTopBar(topBarHeadingId = R.string.top_bar_title2) }
