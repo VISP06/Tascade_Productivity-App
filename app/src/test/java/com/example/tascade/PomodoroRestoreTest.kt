@@ -1709,4 +1709,47 @@ class PomodoroRestoreTest {
 
         store.saveWorkDuration(1800)
         assertEquals(1200, store.savedStateFlow.first().timeRemaining)
+    }
+    private class RecordingAlarms : com.example.tascade.alarm.PomodoroAlarms {
+        val calls = mutableListOf<String>()
+        override fun schedule(workEndAt: Long?, breakEndAt: Long?) {
+            calls.add("schedule($workEndAt,$breakEndAt)")
+        }
+        override fun cancel() {
+            calls.add("cancel")
+        }
+    }
+
+    @Test
+    fun alarms_scheduledOnStartForWorkAndBreakEnd_cancelledOnPauseAndReset() {
+        val now = 1_000_000L
+        val alarms = RecordingAlarms()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val viewModel = PomodoroViewModel(
+                savedStateFlow = flowOf(
+                    SavedTimerState(targetTime = 0L, timeRemaining = 1500, isRunning = false, isWork = true)
+                ),
+                saveTimerState = { _, _, _, _ -> },
+                nowMillis = { now },
+                scope = scope,
+                delayMillis = { CompletableDeferred<Unit>().await() },
+                alarms = alarms
+            )
+            alarms.calls.clear()
+
+            viewModel.startTimer()
+            val workEnd = now + 1_500_000L
+            assertEquals(listOf("schedule($workEnd,${workEnd + 300_000L})"), alarms.calls)
+
+            viewModel.pauseTimer()
+            assertEquals("cancel", alarms.calls.last())
+
+            alarms.calls.clear()
+            viewModel.startTimer()
+            viewModel.resetTimer()
+            assertEquals("cancel", alarms.calls.last())
+        } finally {
+            scope.cancel()
+        }
     }}

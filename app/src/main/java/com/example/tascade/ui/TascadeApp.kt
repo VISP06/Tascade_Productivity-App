@@ -13,6 +13,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.tascade.PomodoroViewModel
 import com.example.tascade.PomodoroViewModelFactory
+import com.example.tascade.alarm.AndroidPomodoroAlarms
 import com.example.tascade.data.TimerDataStore
 import com.example.tascade.navigation.AppRoutes
 import com.example.tascade.navigation.TascadeNavGraph
@@ -33,7 +34,7 @@ fun TascadeApp() {
     ) { innerPadding ->
         val context = LocalContext.current
         val dataStore = TimerDataStore(context)
-        val pvm: PomodoroViewModel = viewModel(factory = PomodoroViewModelFactory(dataStore))
+        val pvm: PomodoroViewModel = viewModel(factory = PomodoroViewModelFactory(dataStore, AndroidPomodoroAlarms(context)))
         TascadeNavGraph(
             navController = navController,
             innerPadding = innerPadding,
