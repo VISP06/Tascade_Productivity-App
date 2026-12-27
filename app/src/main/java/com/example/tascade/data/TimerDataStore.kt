@@ -40,14 +40,19 @@ class TimerDataStore(context: Context) {
         )
     }
 
-    suspend fun saveTimerState(timeRemaining: Int, isWork: Boolean, isRunning: Boolean) {
+    suspend fun saveTimerState(
+        timeRemaining: Int,
+        isWork: Boolean,
+        isRunning: Boolean,
+        targetTime: Long? = null
+    ) {
         dataStore.edit { prefs ->
             prefs[TIME_REMAINING] = timeRemaining
             prefs[IS_WORK] = isWork
             prefs[IS_RUNNING] = isRunning
 
             if (isRunning) {
-                prefs[TARGET_TIME] = System.currentTimeMillis() + (timeRemaining * 1000L)
+                prefs[TARGET_TIME] = targetTime ?: (System.currentTimeMillis() + (timeRemaining * 1000L))
             } else {
                 prefs[TARGET_TIME] = 0L
             }
