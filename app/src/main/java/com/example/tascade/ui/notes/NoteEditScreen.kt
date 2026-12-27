@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tascade.model.Note
 import com.example.tascade.model.Folder
+import com.example.tascade.model.Tag
+import com.example.tascade.ui.components.NameInputDialog
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.example.tascade.ui.theme.BebasNeue
@@ -54,7 +56,10 @@ import com.example.tascade.util.halftoneBackground
 fun NoteEditScreen(
     note: Note?,
     folders: List<Folder> = emptyList(),
-    onSaveClick: (title: String, content: String, folderId: Int?) -> Unit,
+    tags: List<Tag> = emptyList(),
+    noteTagIds: List<Int> = emptyList(),
+    onCreateTag: (name: String, onCreated: (Int) -> Unit) -> Unit = { _, _ -> },
+    onSaveClick: (title: String, content: String, folderId: Int?, tagIds: List<Int>?) -> Unit,
     onNavigateUp: () -> Unit,
     globalPadding: PaddingValues
 ) {
@@ -64,6 +69,11 @@ fun NoteEditScreen(
     var title by rememberSaveable { mutableStateOf("") }
     var content by rememberSaveable { mutableStateOf("") }
     var folderId by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Tag links load separately from the note, so they only replace the stored ones once the user edits them.
+    var editedTagIds by rememberSaveable { mutableStateOf(ArrayList<Int>()) }
+    var tagsEdited by rememberSaveable { mutableStateOf(false) }
+    val selectedTagIds: List<Int> = if (tagsEdited) editedTagIds else noteTagIds
+    var showNewTag by rememberSaveable { mutableStateOf(false) }
     // The stored note is copied into the draft once. Later emissions (or a restored draft) never overwrite it.
     var draftSeeded by rememberSaveable { mutableStateOf(false) }
 
@@ -74,6 +84,18 @@ fun NoteEditScreen(
             folderId = note.folderId
             draftSeeded = true
         }
+    }
+
+    if (showNewTag) {
+        NameInputDialog(
+            title = "NEW TAG",
+            confirmLabel = "Add",
+            onConfirm = { name ->
+                showNewTag = false
+                onCreateTag(name) { id -> if (id !in selectedTagIds) { editedTagIds = ArrayList(selectedTagIds + id); tagsEdited = true } }
+            },
+            onDismiss = { showNewTag = false }
+        )
     }
 
     Scaffold(
@@ -180,6 +202,18 @@ fun NoteEditScreen(
                     }
                 }
 
+                // Tags (many per note, created inline)
+                Column {
+                    Text(text = "Tags", color = Color.Black, fontSize = 18.sp, fontFamily = BebasNeue, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        tags.forEach { tag ->
+                            val on = tag.id in selectedTagIds
+                            NeoChip("#" + tag.name.uppercase(), on, { editedTagIds = ArrayList(if (on) selectedTagIds - tag.id else selectedTagIds + tag.id); tagsEdited = true })
+                        }
+                        NeoChip("+ TAG", false, { showNewTag = true })
+                    }
+                }
+
                 // Content Input (expanded height)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -231,7 +265,7 @@ fun NoteEditScreen(
                             onClick = {
                                 if (title.isNotBlank() || content.isNotBlank()) {
                                     sounds.play(Sound.PAGE_TURN)
-                                    onSaveClick(title, content, folderId)
+                                    onSaveClick(title, content, folderId, if (tagsEdited) editedTagIds.toList() else null)
                                     onNavigateUp()
                                 }
                             },

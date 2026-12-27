@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.tascade.data.NoteRepository
 import com.example.tascade.model.Folder
 import com.example.tascade.model.Note
+import com.example.tascade.model.NoteTagCrossRef
+import com.example.tascade.model.Tag
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,6 +31,13 @@ fun List<Note>.filterByFolder(filter: FolderFilter): List<Note> = when (filter) 
     is FolderFilter.InFolder -> filter { it.folderId == filter.id }
 }
 
+/** Keeps only notes carrying [tagId]; null means no tag filter. */
+fun List<Note>.filterByTag(tagId: Int?, refs: List<NoteTagCrossRef>): List<Note> {
+    if (tagId == null) return this
+    val ids = refs.filter { it.tagId == tagId }.map { it.noteId }.toSet()
+    return filter { it.id in ids }
+}
+
 class NotesViewModel(private val repository: NoteRepository) : ViewModel() {
 
     private val _isLoaded = MutableStateFlow(false)
@@ -45,12 +55,37 @@ class NotesViewModel(private val repository: NoteRepository) : ViewModel() {
     val folders: StateFlow<List<Folder>> = repository.getAllFolders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
 
+    val tags: StateFlow<List<Tag>> = repository.getAllTags()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
+
+    private val refs: StateFlow<List<NoteTagCrossRef>> = repository.getAllNoteTagRefs()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
+
+    private val _tagFilter = MutableStateFlow<Int?>(null)
+    val tagFilter: StateFlow<Int?> = _tagFilter.asStateFlow()
+
     private val _folderFilter = MutableStateFlow<FolderFilter>(FolderFilter.All)
     val folderFilter: StateFlow<FolderFilter> = _folderFilter.asStateFlow()
 
     /** Notes after applying the folder filter. Detail/edit screens keep using [notes]. */
-    val visibleNotes: StateFlow<List<Note>> = combine(notes, _folderFilter) { all, f -> all.filterByFolder(f) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
+    val visibleNotes: StateFlow<List<Note>> = combine(notes, _folderFilter, _tagFilter, refs) { all, f, tag, r ->
+        all.filterByFolder(f).filterByTag(tag, r)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
+
+    /** Tags of each note id, for cards and the editor. */
+    val noteTags: StateFlow<Map<Int, List<Tag>>> = combine(tags, refs) { allTags, r ->
+        val byId = allTags.associateBy { it.id }
+        r.groupBy({ it.noteId }, { it.tagId }).mapValues { (_, ids) -> ids.mapNotNull { byId[it] } }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyMap())
+
+    fun setTagFilter(tagId: Int?) { _tagFilter.value = tagId }
+
+    /** Creates the tag if it does not exist (case-insensitive) and reports its id. */
+    fun createTag(name: String, onCreated: (Int) -> Unit = {}) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        viewModelScope.launch { onCreated(repository.createTag(clean)) }
+    }
 
     fun setFolderFilter(filter: FolderFilter) { _folderFilter.value = filter }
 
@@ -72,7 +107,7 @@ class NotesViewModel(private val repository: NoteRepository) : ViewModel() {
         viewModelScope.launch { repository.deleteFolder(id) }
     }
 
-    fun addNote(title: String, content: String, folderId: Int? = null) {
+    fun addNote(title: String, content: String, folderId: Int? = null, tagIds: List<Int> = emptyList()) {
         val newNote = Note(
             title = title,
             content = content,
@@ -80,30 +115,41 @@ class NotesViewModel(private val repository: NoteRepository) : ViewModel() {
             folderId = folderId
         )
         viewModelScope.launch {
-            repository.insertNote(newNote)
+            val id = repository.insertNote(newNote).toInt()
+            repository.setNoteTags(id, tagIds)
         }
     }
 
-    fun updateNote(note: Note) {
+    /** [tagIds] null leaves the note's tags unchanged. */
+    fun updateNote(note: Note, tagIds: List<Int>? = null) {
         viewModelScope.launch {
             repository.updateNote(note)
+            if (tagIds != null) repository.setNoteTags(note.id, tagIds)
         }
     }
 
     /** Re-inserts a deleted note with its original id and content (insert replaces on conflict). */
     fun restoreNote(note: Note) {
         viewModelScope.launch {
+            deleteJobs.remove(note.id)?.join()
             try {
                 repository.insertNote(note)
             } catch (e: android.database.sqlite.SQLiteConstraintException) {
                 // Its folder was deleted after the note was; restore it unfiled instead of losing it.
                 repository.insertNote(note.copy(folderId = null))
             }
+            // Deleting the note removed its tag links (cascade), so put them back.
+            deletedTagIds.remove(note.id)?.let { repository.setNoteTags(note.id, it) }
         }
     }
 
+    private val deleteJobs = mutableMapOf<Int, Job>()
+    private val deletedTagIds = mutableMapOf<Int, List<Int>>()
+
     fun deleteNote(note: Note) {
-        viewModelScope.launch {
+        deleteJobs[note.id] = viewModelScope.launch {
+            // Remember the tags first: the delete cascades to the cross-ref rows.
+            deletedTagIds[note.id] = repository.getTagIdsForNote(note.id)
             repository.deleteNote(note)
         }
     }
@@ -118,6 +164,7 @@ class NotesViewModelFactory(private val repository: NoteRepository) : ViewModelP
         throw IllegalArgumentException("Unknown ViewModel class")
     }
 }
+
 
 
 

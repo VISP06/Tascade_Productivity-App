@@ -51,7 +51,8 @@ object SchemaTestUtils {
                 .filter { !(it[1] as String).startsWith("sqlite_autoindex") }
                 .map { i ->
                     val name = i[1] as String
-                    val colsOfIdx = rows(c, "PRAGMA index_info(`$name`)").joinToString(",") { it[2].toString() }
+                    // index_xinfo: seqno, cid, name, desc, coll, key. Key columns only (key = 1).
+                    val colsOfIdx = rows(c, "PRAGMA index_xinfo(`$name`)").filter { it[5] == 1 }.joinToString(",") { "${it[2]}/desc=${it[3]}/${it[4]}" }
                     "index $name|unique=${i[2]}|cols=$colsOfIdx"
                 }.sorted()
             val fks = rows(c, "PRAGMA foreign_key_list(`$t`)")
@@ -60,3 +61,4 @@ object SchemaTestUtils {
         }
     }
 }
+

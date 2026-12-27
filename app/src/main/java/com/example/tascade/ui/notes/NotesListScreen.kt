@@ -47,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.example.tascade.FolderFilter
 import com.example.tascade.model.Folder
+import com.example.tascade.model.Tag
 import com.example.tascade.ui.components.ConfirmDialog
 import com.example.tascade.ui.components.NameInputDialog
 import androidx.compose.material3.Text
@@ -76,6 +77,10 @@ fun NotesListScreen(
     onAddFolder: (String) -> Unit,
     onRenameFolder: (Int, String) -> Unit,
     onDeleteFolder: (Int) -> Unit,
+    tags: List<Tag>,
+    tagFilter: Int?,
+    onTagFilterChange: (Int?) -> Unit,
+    noteTags: Map<Int, List<Tag>>,
     onDeleteNote: (Note) -> Unit,
     onUndoDelete: (Note) -> Unit,
     globalPadding: PaddingValues
@@ -102,6 +107,7 @@ fun NotesListScreen(
                     onRename = { showRenameFolder = true },
                     onDelete = { showDeleteFolder = true }
                 )
+                TagFilterBar(tags = tags, selectedTagId = tagFilter, onSelect = { sounds.play(Sound.BUTTON_PRESS); onTagFilterChange(it) })
             }
         },
         floatingActionButton = {
@@ -198,6 +204,7 @@ fun NotesListScreen(
                         ) {
                             NoteCard(
                                 note = note,
+                                tags = noteTags[note.id].orEmpty(),
                                 folderName = folders.find { it.id == note.folderId }?.name,
                                 onClick = {
                                     sounds.play(Sound.PAGE_TURN)
@@ -278,6 +285,7 @@ fun NotesFAB(
 fun NoteCard(
     note: Note,
     folderName: String? = null,
+    tags: List<Tag> = emptyList(),
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -327,6 +335,10 @@ fun NoteCard(
                     color = Color.Gray,
                     fontSize = 12.sp
                 )
+                if (tags.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(text = tags.joinToString("  ") { "#${it.name.uppercase()}" }, color = Color(0xFF1A237E), fontSize = 16.sp, fontFamily = BebasNeue, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
                 if (folderName != null) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(text = "FOLDER: $folderName", color = Color(0xFF1A237E), fontSize = 16.sp, fontFamily = BebasNeue, fontWeight = FontWeight.Bold)
@@ -397,6 +409,24 @@ fun FolderFilterBar(
                 NeoChip("RENAME", false, onRename)
                 NeoChip("DELETE FOLDER", false, onDelete, selectedColor = Color(0xFFEF4444))
             }
+        }
+    }
+}
+/** One-tag filter row. Tapping the selected tag clears the filter. Hidden while no tags exist. */
+@Composable
+fun TagFilterBar(tags: List<Tag>, selectedTagId: Int?, onSelect: (Int?) -> Unit) {
+    if (tags.isEmpty()) return
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xFFFACC15))
+            .border(width = 2.dp, color = Color.Black)
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        tags.forEach { tag ->
+            NeoChip("#" + tag.name.uppercase(), selectedTagId == tag.id, { onSelect(if (selectedTagId == tag.id) null else tag.id) })
         }
     }
 }

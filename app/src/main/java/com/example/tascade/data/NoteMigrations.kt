@@ -18,6 +18,14 @@ val MIGRATION_1_2_SQL: List<String> = listOf(
     "CREATE INDEX IF NOT EXISTS `index_notes_table_folderId` ON `notes_table` (`folderId`)"
 )
 
+/** v2 -> v3: adds tags_table and the note/tag cross-ref table. Only creates tables; notes_table is untouched. */
+val MIGRATION_2_3_SQL: List<String> = listOf(
+    "CREATE TABLE IF NOT EXISTS `tags_table` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL COLLATE NOCASE)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS `index_tags_table_name` ON `tags_table` (`name`)",
+    "CREATE TABLE IF NOT EXISTS `note_tag_cross_ref` (`noteId` INTEGER NOT NULL, `tagId` INTEGER NOT NULL, PRIMARY KEY(`noteId`, `tagId`), FOREIGN KEY(`noteId`) REFERENCES `notes_table`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`tagId`) REFERENCES `tags_table`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+    "CREATE INDEX IF NOT EXISTS `index_note_tag_cross_ref_tagId` ON `note_tag_cross_ref` (`tagId`)"
+)
+
 private fun migration(from: Int, to: Int, sql: List<String>) = object : Migration(from, to) {
     override fun migrate(db: SupportSQLiteDatabase) {
         sql.forEach { db.execSQL(it) }
@@ -26,4 +34,7 @@ private fun migration(from: Int, to: Int, sql: List<String>) = object : Migratio
 
 val MIGRATION_1_2: Migration = migration(1, 2, MIGRATION_1_2_SQL)
 
-val NOTE_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2)
+val MIGRATION_2_3: Migration = migration(2, 3, MIGRATION_2_3_SQL)
+
+val NOTE_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+

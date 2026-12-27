@@ -6,8 +6,10 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.example.tascade.model.Folder
 import com.example.tascade.model.Note
+import com.example.tascade.model.NoteTagCrossRef
+import com.example.tascade.model.Tag
 
-@Database(entities = [Note::class, Folder::class], version = 2, exportSchema = true)
+@Database(entities = [Note::class, Folder::class, Tag::class, NoteTagCrossRef::class], version = 3, exportSchema = true)
 abstract class NoteDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao
 
@@ -29,4 +31,5 @@ abstract class NoteDatabase : RoomDatabase() {
         }
     }
 }
+
 
