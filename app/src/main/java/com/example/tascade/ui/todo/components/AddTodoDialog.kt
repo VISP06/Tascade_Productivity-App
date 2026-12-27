@@ -25,6 +25,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,7 +42,7 @@ import androidx.compose.ui.window.Dialog
 
 @Composable
 fun AddTodoDialog(showDialog: Boolean, onDismiss: () -> Unit, modifier: Modifier = Modifier, onAddClicked:(titleInput:String)->Unit) {
-    var userTodoInput by remember { mutableStateOf("") }
+    var userTodoInput by rememberSaveable { mutableStateOf("") }
     val isButtonEnabled by remember{ derivedStateOf { userTodoInput.isNotEmpty() } }
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
