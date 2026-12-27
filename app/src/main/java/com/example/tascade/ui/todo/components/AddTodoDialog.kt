@@ -43,7 +43,7 @@ import androidx.compose.ui.window.Dialog
 @Composable
 fun AddTodoDialog(showDialog: Boolean, onDismiss: () -> Unit, modifier: Modifier = Modifier, onAddClicked:(titleInput:String)->Unit) {
     var userTodoInput by rememberSaveable { mutableStateOf("") }
-    val isButtonEnabled by remember{ derivedStateOf { userTodoInput.isNotEmpty() } }
+    val isButtonEnabled by remember{ derivedStateOf { userTodoInput.isNotBlank() } }
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -114,7 +114,7 @@ fun AddTodoDialog(showDialog: Boolean, onDismiss: () -> Unit, modifier: Modifier
                     }
                     OutlinedButton(
                         onClick = {
-                            onAddClicked(userTodoInput)
+                            onAddClicked(userTodoInput.trim())
                             onDismiss()
                         },
                         enabled = isButtonEnabled,

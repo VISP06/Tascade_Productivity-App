@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 
+/** Returns the trimmed title, or null when it is blank. */
+internal fun normalizeTaskTitle(input: String): String? = input.trim().ifEmpty { null }
+
 class TodoViewModel(private val repository: TodoRepository): ViewModel() {
 
     //we need the list returned to us from the database in Stateflow<todo> format and not in Flow<Todo>
@@ -25,8 +28,9 @@ class TodoViewModel(private val repository: TodoRepository): ViewModel() {
 
     //the database work must run in the background and we achieve this using coroutines, the actual insertion is handled by a background worker
     fun addTodo(titleInput:String){
+        val title = normalizeTaskTitle(titleInput) ?: return
         val newTask = Todo(
-            title = titleInput,
+            title = title,
             isCompleted = false
         )
         viewModelScope.launch{
