@@ -73,7 +73,8 @@ fun PomodoroScreen(
     modifier:Modifier = Modifier,
     pomodoroViewModel: PomodoroViewModel,
     isFullScreen: Boolean,
-    onFullScreenToggle: () -> Unit
+    onFullScreenToggle: () -> Unit,
+    onProfileClick: () -> Unit
 ) {
     //if user pressed physical back button when in full screen, it has to go back to timer screen and not make bottom bar disappear
     BackHandler(enabled = isFullScreen) {
@@ -154,7 +155,7 @@ fun PomodoroScreen(
         )
     }else {
         Scaffold(
-            topBar = { TodoTopBar(topBarHeadingId = R.string.top_bar_title2) }
+            topBar = { TodoTopBar(topBarHeadingId = R.string.top_bar_title2, onProfileClick = onProfileClick) }
         ) { innerPadding ->
             Box(
                 modifier = Modifier

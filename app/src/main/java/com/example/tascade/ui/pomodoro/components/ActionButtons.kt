@@ -132,7 +132,7 @@ fun ResetButton(
             modifier
                 .height(80.dp)
                 .offset(x = pressAnimationScale, y = pressAnimationScale)
-                .background(color = TascadeTheme.colors.surface)
+                .background(color = TascadeTheme.colors.button)
                 .border(color = TascadeTheme.colors.border, shape = RectangleShape, width = 2.dp)
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center

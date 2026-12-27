@@ -111,7 +111,7 @@ fun VoiceTaskButton(
                 }
             },
             shape = CircleShape,
-            containerColor = if (listening) TascadeTheme.colors.danger else TascadeTheme.colors.surface,
+            containerColor = if (listening) TascadeTheme.colors.danger else TascadeTheme.colors.button,
             interactionSource = interactionSource,
             modifier = Modifier.border(3.dp, TascadeTheme.colors.border, CircleShape)
         ) {

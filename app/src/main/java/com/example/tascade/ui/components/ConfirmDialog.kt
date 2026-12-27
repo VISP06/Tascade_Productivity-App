@@ -60,7 +60,7 @@ fun ConfirmDialog(
                     OutlinedButton(
                         onClick = onDismiss,
                         shape = RectangleShape,
-                        colors = ButtonDefaults.buttonColors(containerColor = TascadeTheme.colors.surface),
+                        colors = ButtonDefaults.buttonColors(containerColor = TascadeTheme.colors.button),
                         border = BorderStroke(3.dp, TascadeTheme.colors.border)
                     ) { Text("Cancel", color = TascadeTheme.colors.onSurface, fontWeight = FontWeight.Bold) }
                     OutlinedButton(

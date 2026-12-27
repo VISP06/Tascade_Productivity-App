@@ -84,6 +84,7 @@ fun NotesListScreen(
     noteTags: Map<Int, List<Tag>>,
     onDeleteNote: (Note) -> Unit,
     onUndoDelete: (Note) -> Unit,
+    onProfileClick: () -> Unit,
     globalPadding: PaddingValues
 ) {
     val context = LocalContext.current
@@ -99,7 +100,7 @@ fun NotesListScreen(
         snackbarHost = { NeoSnackbarHost(snackbarHostState, Modifier.padding(globalPadding)) },
         topBar = {
             Column {
-                NotesTopBar(title = "NOTES")
+                NotesTopBar(title = "NOTES", onProfileClick = onProfileClick)
                 FolderFilterBar(
                     folders = folders,
                     filter = folderFilter,
@@ -221,26 +222,14 @@ fun NotesListScreen(
 }
 
 @Composable
-fun NotesTopBar(modifier: Modifier = Modifier, title: String) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(140.dp)
-            .background(TascadeTheme.colors.primary) // Deep Blue
-            .border(width = 3.dp, color = TascadeTheme.colors.border)
-            .padding(start = 36.dp, top = 40.dp)
-    ) {
-        Text(
-            text = title,
-            color = TascadeTheme.colors.onPrimary,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 5.sp,
-            fontSize = 64.sp,
-            fontFamily = BebasNeue,
-            modifier = modifier
-        )
-    }
-}
+fun NotesTopBar(modifier: Modifier = Modifier, title: String, onProfileClick: () -> Unit) =
+    com.example.tascade.ui.components.ScreenHeader(
+        title = title,
+        modifier = modifier,
+        containerColor = TascadeTheme.colors.header,
+        contentColor = TascadeTheme.colors.onHeader,
+        onProfileClick = onProfileClick
+    )
 
 @Composable
 fun NotesFAB(

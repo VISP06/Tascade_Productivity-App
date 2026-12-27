@@ -43,7 +43,7 @@ fun NeoChip(
         Box(
             modifier = Modifier
                 .offset(x = offset, y = offset)
-                .background(if (selected) selectedColor else TascadeTheme.colors.surface)
+                .background(if (selected) selectedColor else TascadeTheme.colors.button)
                 .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                 .padding(horizontal = 12.dp, vertical = 6.dp)
         ) {

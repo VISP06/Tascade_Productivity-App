@@ -59,6 +59,7 @@ fun ProfileScreen(
     onOpenNoteHistory: (noteId: Int) -> Unit,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val sessions by profileViewModel.sessions.collectAsState()
@@ -74,7 +75,7 @@ fun ProfileScreen(
 
     Scaffold(
         modifier = modifier,
-        topBar = { TodoTopBar(topBarHeadingId = R.string.top_bar_profile) }
+        topBar = { TodoTopBar(topBarHeadingId = R.string.top_bar_profile, onBack = onBack) }
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -119,19 +120,19 @@ private fun StatCard(label: String, value: String, modifier: Modifier = Modifier
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(TascadeTheme.colors.primary)
+                .background(TascadeTheme.colors.header)
                 .border(2.dp, TascadeTheme.colors.border)
                 .padding(12.dp),
             verticalArrangement = Arrangement.Center
         ) {
             Text(
                 text = label,
-                color = TascadeTheme.colors.brandYellow,
+                color = if (TascadeTheme.colors.isDark) TascadeTheme.colors.muted else TascadeTheme.colors.brandYellow,
                 style = TextStyle(fontFamily = BebasNeue, fontWeight = FontWeight.Bold, fontSize = 18.sp, letterSpacing = 2.sp)
             )
             Text(
                 text = value,
-                color = TascadeTheme.colors.onPrimary,
+                color = TascadeTheme.colors.onHeader,
                 style = TextStyle(fontFamily = BebasNeue, fontWeight = FontWeight.Bold, fontSize = 36.sp)
             )
         }

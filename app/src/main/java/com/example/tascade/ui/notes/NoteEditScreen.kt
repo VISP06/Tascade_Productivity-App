@@ -165,7 +165,7 @@ fun NoteEditScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(140.dp)
-                    .background(TascadeTheme.colors.primary) // Deep Blue
+                    .background(TascadeTheme.colors.header) // Deep Blue
                     .border(width = 3.dp, color = TascadeTheme.colors.border)
                     .padding(start = 16.dp, top = 40.dp),
                 contentAlignment = Alignment.CenterStart
@@ -211,7 +211,7 @@ fun NoteEditScreen(
 
                     Text(
                         text = if (note == null) "NEW NOTE" else "EDIT NOTE",
-                        color = TascadeTheme.colors.onPrimary,
+                        color = TascadeTheme.colors.onHeader,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 5.sp,
                         fontSize = 44.sp,
@@ -310,8 +310,8 @@ fun NoteEditScreen(
                             onValueChange = { content = it },
                             placeholder = { Text("Write your thoughts here...", color = TascadeTheme.colors.muted, fontSize = 16.sp) },
                             colors = TextFieldDefaults.colors(
-                                focusedContainerColor = TascadeTheme.colors.surface,
-                                unfocusedContainerColor = TascadeTheme.colors.surface,
+                                focusedContainerColor = TascadeTheme.colors.input,
+                                unfocusedContainerColor = TascadeTheme.colors.input,
                                 focusedIndicatorColor = Color.Transparent,
                                 unfocusedIndicatorColor = Color.Transparent,
                                 focusedTextColor = TascadeTheme.colors.onSurface,
@@ -351,7 +351,7 @@ fun NoteEditScreen(
                     Box(
                         modifier = Modifier
                             .offset(x = saveOffset, y = saveOffset)
-                            .background(TascadeTheme.colors.primary) // Deep Blue
+                            .background(TascadeTheme.colors.header) // Deep Blue
                             .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                             .fillMaxWidth()
                             .padding(vertical = 16.dp),
@@ -359,7 +359,7 @@ fun NoteEditScreen(
                     ) {
                         Text(
                             text = "SAVE",
-                            color = TascadeTheme.colors.onPrimary,
+                            color = TascadeTheme.colors.onHeader,
                             fontSize = 24.sp,
                             fontFamily = BebasNeue,
                             fontWeight = FontWeight.Bold
@@ -400,8 +400,8 @@ fun NeoBrutalistTextField(
                 singleLine = singleLine,
                 placeholder = { Text(placeholder, color = TascadeTheme.colors.muted, fontSize = 16.sp) },
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = TascadeTheme.colors.surface,
-                    unfocusedContainerColor = TascadeTheme.colors.surface,
+                    focusedContainerColor = TascadeTheme.colors.input,
+                    unfocusedContainerColor = TascadeTheme.colors.input,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                     focusedTextColor = TascadeTheme.colors.onSurface,

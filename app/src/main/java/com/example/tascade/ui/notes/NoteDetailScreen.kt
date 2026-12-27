@@ -70,7 +70,7 @@ fun NoteDetailScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(140.dp)
-                    .background(TascadeTheme.colors.primary) // Deep Blue
+                    .background(TascadeTheme.colors.header) // Deep Blue
                     .border(width = 3.dp, color = TascadeTheme.colors.border)
                     .padding(horizontal = 16.dp, vertical = 20.dp),
                 contentAlignment = Alignment.BottomStart
@@ -121,7 +121,7 @@ fun NoteDetailScreen(
 
                         Text(
                             text = "VIEW NOTE",
-                            color = TascadeTheme.colors.onPrimary,
+                            color = TascadeTheme.colors.onHeader,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 5.sp,
                             fontSize = 44.sp,
@@ -276,7 +276,7 @@ fun NoteDetailScreen(
                         Spacer(modifier = Modifier.height(20.dp))
                     }
 
-                    BrutalButton("HISTORY", TascadeTheme.colors.surface, TascadeTheme.colors.onSurface, Modifier.fillMaxWidth(), onHistoryClick)
+                    BrutalButton("HISTORY", TascadeTheme.colors.button, TascadeTheme.colors.onSurface, Modifier.fillMaxWidth(), onHistoryClick)
                     Spacer(modifier = Modifier.height(16.dp))
                     // Edit Action Button at the bottom
                     val editInteractionSource = remember { MutableInteractionSource() }
@@ -298,7 +298,7 @@ fun NoteDetailScreen(
                         Box(
                             modifier = Modifier
                                 .offset(x = editOffset, y = editOffset)
-                                .background(TascadeTheme.colors.primary) // Deep Blue
+                                .background(TascadeTheme.colors.header) // Deep Blue
                                 .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                                 .fillMaxWidth()
                                 .padding(vertical = 16.dp),
@@ -306,7 +306,7 @@ fun NoteDetailScreen(
                         ) {
                             Text(
                                 text = "EDIT",
-                                color = TascadeTheme.colors.onPrimary,
+                                color = TascadeTheme.colors.onHeader,
                                 fontSize = 24.sp,
                                 fontFamily = BebasNeue,
                                 fontWeight = FontWeight.Bold

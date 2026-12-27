@@ -71,7 +71,7 @@ private fun AdjusterButton(
             modifier
                 .height(40.dp)
                 .offset(x = pressAnimationScale, y = pressAnimationScale)
-                .background(color = TascadeTheme.colors.surface)
+                .background(color = TascadeTheme.colors.button)
                 .border(color = TascadeTheme.colors.border, shape = RectangleShape, width = 2.dp)
                 .fillMaxWidth()
                 .pointerInput(Unit) {

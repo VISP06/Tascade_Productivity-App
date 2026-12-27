@@ -40,12 +40,12 @@ fun FullScreenMode(
 ) {
     val isWorkSession by pomodoroViewModel.isWorkSession.collectAsState()
     val fg = if (isDark) Color(0xFFF5F5F5) else Color.Black
-    val shadow = fg
+    val shadow = if (isDark) Color.Black else fg
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(if (isDark) Color(0xFF0A0A0A) else Color.White)
+            .background(if (isDark) Color(0xFF242424) else Color.White)
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -60,8 +60,8 @@ fun FullScreenMode(
             modifier = Modifier
                 .fillMaxSize()
                 .offset(x = (-8).dp, y = (-8).dp)
-                .background(color = if (isDark) { if (isWorkSession) Color(0xFF121212) else Color(0xFF0D2B33) } else if (isWorkSession) Color.White else Color.Cyan)
-                .border(width = 4.dp, color = fg),
+                .background(color = if (isDark) { if (isWorkSession) Color(0xFF333333) else Color(0xFF444444) } else if (isWorkSession) Color.White else Color.Cyan)
+                .border(width = 4.dp, color = shadow),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -81,7 +81,7 @@ fun FullScreenMode(
             ) {
                 Text(
                     text = if (isWorkSession) "WORK SESSION" else "BREAK TIME",
-                    color = if (isDark) Color(0xFFCE93D8) else Color(0xFF7B1FA2),
+                    color = if (isDark) Color(0xFFCCCCCC) else Color(0xFF7B1FA2),
                     style = TextStyle(
                         fontSize = 32.sp,
                         fontFamily = BebasNeue,
@@ -105,7 +105,7 @@ fun FullScreenMode(
 }
 @Composable
 private fun DarkModeToggle(isDark: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val ink = if (isDark) Color(0xFFF5F5F5) else Color.Black
+    val ink = Color.Black
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val offset by animateDpAsState(if (pressed) 0.dp else 4.dp, label = "darkTogglePress")
