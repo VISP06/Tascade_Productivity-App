@@ -92,9 +92,11 @@ fun TascadeNavGraph(
             val noteId = backStackEntry.arguments?.getInt("noteId") ?: -1
             val notesList by notesViewModel.notes.collectAsState()
             val note = notesList.find { it.id == noteId }
+            val notesLoaded by notesViewModel.isLoaded.collectAsState()
 
             NoteDetailScreen(
                 note = note,
+                isLoading = !notesLoaded,
                 onNavigateUp = {
                     navController.popBackStack()
                 },
@@ -105,6 +107,7 @@ fun TascadeNavGraph(
                     if (note != null) {
                         notesViewModel.deleteNote(note)
                     }
+                    navController.popBackStack()
                 },
                 globalPadding = innerPadding
             )

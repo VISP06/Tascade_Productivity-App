@@ -32,7 +32,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.example.tascade.ui.components.ConfirmDialog
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,12 +51,16 @@ import com.example.tascade.util.halftoneBackground
 @Composable
 fun NoteDetailScreen(
     note: Note?,
+    isLoading: Boolean,
     onNavigateUp: () -> Unit,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
     globalPadding: PaddingValues
 ) {
     val context = LocalContext.current
+    var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
+    // Set when the delete is confirmed, so the screen shows nothing while it navigates away.
+    var isDeleting by remember { mutableStateOf(false) }
     val sounds = remember { SoundManager.get(context) }
     Scaffold(
         topBar = {
@@ -132,10 +140,7 @@ fun NoteDetailScreen(
                                 .size(48.dp)
                                 .background(Color.Black)
                                 .clickable(
-                                    onClick = {
-                                        onDeleteClick()
-                                        onNavigateUp()
-                                    },
+                                    onClick = { showDeleteConfirm = true },
                                     interactionSource = deleteInteractionSource,
                                     indication = null
                                 )
@@ -160,6 +165,19 @@ fun NoteDetailScreen(
             }
         }
     ) { innerPadding ->
+        if (showDeleteConfirm) {
+            ConfirmDialog(
+                title = "DELETE NOTE?",
+                message = "This note will be gone for good.",
+                confirmLabel = "Delete",
+                onConfirm = {
+                    showDeleteConfirm = false
+                    isDeleting = true
+                    onDeleteClick()
+                },
+                onDismiss = { showDeleteConfirm = false }
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -168,7 +186,9 @@ fun NoteDetailScreen(
                 .padding(innerPadding)
                 .padding(16.dp)
         ) {
-            if (note == null) {
+            if (note == null && (isLoading || isDeleting)) {
+                // Still loading or just deleted: draw nothing instead of flashing an error.
+            } else if (note == null) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
