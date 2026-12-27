@@ -1,6 +1,8 @@
 package com.example.tascade.ui.todo.components
 
-import android.media.SoundPool
+import androidx.compose.ui.platform.LocalContext
+import com.example.tascade.sound.Sound
+import com.example.tascade.sound.SoundManager
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,7 +28,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun TodoFAB(modifier: Modifier = Modifier, onAddClicked:(titleInput:String)->Unit, soundPool:SoundPool, buttonSoundId:Int) {
+fun TodoFAB(modifier: Modifier = Modifier, onAddClicked:(titleInput:String)->Unit) {
+    val context = LocalContext.current
+    val sounds = remember { SoundManager.get(context) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
 
     //Clicking animations for FAB
@@ -49,7 +53,7 @@ fun TodoFAB(modifier: Modifier = Modifier, onAddClicked:(titleInput:String)->Uni
         LargeFloatingActionButton(
             onClick = {
                 showAddDialog = true
-                soundPool.play(buttonSoundId, 1f, 1f, 0, 0, 1f)
+                sounds.play(Sound.BUTTON_PRESS)
             },
             shape = CircleShape,
             containerColor = Color(0xFF1A237E),

@@ -1,6 +1,7 @@
 package com.example.tascade.ui.notes
 
-import android.media.SoundPool
+import com.example.tascade.sound.Sound
+import com.example.tascade.sound.SoundManager
 import androidx.compose.ui.platform.LocalContext
 import com.example.tascade.R
 import androidx.compose.animation.core.animateDpAsState
@@ -52,15 +53,7 @@ fun NoteDetailScreen(
     globalPadding: PaddingValues
 ) {
     val context = LocalContext.current
-    val soundPool = remember {
-        SoundPool.Builder()
-            .setMaxStreams(5)
-            .build()
-    }
-    val pageTurnId = remember {
-        soundPool.load(context, R.raw.page_turn, 1)
-    }
-
+    val sounds = remember { SoundManager.get(context) }
     Scaffold(
         topBar = {
             Box(
@@ -93,7 +86,7 @@ fun NoteDetailScreen(
                                 .background(Color.Black)
                                 .clickable(
                                     onClick = {
-                                        soundPool.play(pageTurnId, 1f, 1f, 1, 0, 1f)
+                                        sounds.play(Sound.PAGE_TURN)
                                         onNavigateUp()
                                     },
                                     interactionSource = backInteractionSource,

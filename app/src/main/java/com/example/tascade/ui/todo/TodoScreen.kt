@@ -1,6 +1,7 @@
 package com.example.tascade.ui.todo
 
-import android.media.SoundPool
+import com.example.tascade.sound.Sound
+import com.example.tascade.sound.SoundManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -47,20 +48,7 @@ fun TodoScreen(
     //Sound effects for clicking
     val context = LocalContext.current
 
-    val soundPool = remember {
-        SoundPool.Builder()
-            .setMaxStreams(5)
-            .build()
-    }
-
-    val buttonSoundId = remember {
-        soundPool.load(context, R.raw.button_press, 1)
-    }
-
-    val scratchSoundId = remember {
-        soundPool.load(context, R.raw.todo_scratch, 1)
-    }
-
+    val sounds = remember { SoundManager.get(context) }
     Scaffold(
         topBar = { TodoTopBar(topBarHeadingId = R.string.top_bar_title1) },
         floatingActionButton = { TodoFAB(
@@ -68,8 +56,6 @@ fun TodoScreen(
                     incomingTitle:String ->
                 vm.addTodo(titleInput = incomingTitle)
             },
-            soundPool = soundPool,
-            buttonSoundId = buttonSoundId,
             modifier = Modifier.padding(globalPadding),
 
         )
@@ -92,7 +78,7 @@ fun TodoScreen(
                 contentPaddingValues = globalPadding,
                 onTaskChecked = { task ->
                     if (!task.isCompleted) {
-                        soundPool.play(scratchSoundId, 1f, 1f, 1, 0, 1f)
+                        sounds.play(Sound.TODO_SCRATCH)
                     }
                     vm.updateTask(task)
                 },

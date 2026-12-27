@@ -1,6 +1,7 @@
 package com.example.tascade.ui.notes
 
-import android.media.SoundPool
+import com.example.tascade.sound.Sound
+import com.example.tascade.sound.SoundManager
 import androidx.compose.ui.platform.LocalContext
 import com.example.tascade.R
 import androidx.compose.animation.core.animateDpAsState
@@ -54,15 +55,7 @@ fun NoteEditScreen(
     globalPadding: PaddingValues
 ) {
     val context = LocalContext.current
-    val soundPool = remember {
-        SoundPool.Builder()
-            .setMaxStreams(5)
-            .build()
-    }
-    val pageTurnId = remember {
-        soundPool.load(context, R.raw.page_turn, 1)
-    }
-
+    val sounds = remember { SoundManager.get(context) }
     // Saveable so the draft survives rotation and process death.
     var title by rememberSaveable { mutableStateOf("") }
     var content by rememberSaveable { mutableStateOf("") }
@@ -104,7 +97,7 @@ fun NoteEditScreen(
                             .background(Color.Black)
                             .clickable(
                                 onClick = {
-                                    soundPool.play(pageTurnId, 1f, 1f, 1, 0, 1f)
+                                    sounds.play(Sound.PAGE_TURN)
                                     onNavigateUp()
                                 },
                                 interactionSource = backInteractionSource,
@@ -210,7 +203,7 @@ fun NoteEditScreen(
                         .clickable(
                             onClick = {
                                 if (title.isNotBlank() || content.isNotBlank()) {
-                                    soundPool.play(pageTurnId, 1f, 1f, 1, 0, 1f)
+                                    sounds.play(Sound.PAGE_TURN)
                                     onSaveClick(title, content)
                                     onNavigateUp()
                                 }
