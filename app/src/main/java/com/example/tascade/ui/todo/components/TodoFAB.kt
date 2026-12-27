@@ -26,9 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.example.tascade.model.Recurrence
 
 @Composable
-fun TodoFAB(modifier: Modifier = Modifier, onAddClicked:(titleInput:String)->Unit) {
+fun TodoFAB(modifier: Modifier = Modifier, onAddClicked:(titleInput:String, deadline: Long?, recurrence: Recurrence)->Unit) {
     val context = LocalContext.current
     val sounds = remember { SoundManager.get(context) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
@@ -42,7 +43,14 @@ fun TodoFAB(modifier: Modifier = Modifier, onAddClicked:(titleInput:String)->Uni
 
 
     if (showAddDialog) {
-        AddTodoDialog(showAddDialog, onDismiss = { showAddDialog = false }, onAddClicked = onAddClicked)
+        TaskDialog(
+            heading = "NEW TASK",
+            confirmLabel = "Add Task",
+            initialTitle = "",
+            initialDeadline = null,
+            onDismiss = { showAddDialog = false },
+            onConfirm = onAddClicked
+        )
     }
     Box(
         modifier

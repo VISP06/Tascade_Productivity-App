@@ -18,6 +18,7 @@ import com.example.tascade.TodoViewModel
 import com.example.tascade.TodoViewModelFactory
 import com.example.tascade.NotesViewModel
 import com.example.tascade.NotesViewModelFactory
+import com.example.tascade.alarm.AndroidTaskReminders
 import com.example.tascade.data.OfflineTodoRepository
 import com.example.tascade.data.TodoDatabase
 import com.example.tascade.data.NoteDatabase
@@ -52,7 +53,7 @@ fun TascadeNavGraph(
     val notesRepository = remember { OfflineNoteRepository(notesDatabase.noteDao()) }
     val notesViewModel: NotesViewModel = viewModel(factory = NotesViewModelFactory(notesRepository))
     val todoRepository = remember { OfflineTodoRepository(TodoDatabase.getDatabase(context).todoDao()) }
-    val todoViewModel: TodoViewModel = viewModel(factory = TodoViewModelFactory(todoRepository))
+    val todoViewModel: TodoViewModel = viewModel(factory = TodoViewModelFactory(todoRepository, AndroidTaskReminders(context)))
 
     NavHost(
         navController = navController,
