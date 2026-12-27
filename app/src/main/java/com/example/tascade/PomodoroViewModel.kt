@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import com.example.tascade.data.TimerDataStore
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import com.example.tascade.data.SavedTimerState
 
 data class RestoredTimerState(
@@ -73,13 +75,20 @@ private fun ceilSeconds(millis: Long): Int =
 
 class PomodoroViewModel : ViewModel {
     private val savedStateFlow: Flow<SavedTimerState>
-    private val saveTimerState: suspend (Int, Boolean, Boolean, Long?) -> Unit
+    private val saveTimerState: suspend (Int, Boolean, Boolean, Long?, Boolean) -> Unit
+    private val saveWorkDuration: suspend (Int) -> Unit
+    private val saveBreakDuration: suspend (Int) -> Unit
     private val nowMillis: () -> Long
     private val delayMillis: suspend (Long) -> Unit
+    private val editMutex = Mutex()
     private var restoreJob: Job? = null
     private var timerJob: Job? = null
+    private var isSessionUntouched = true
+    private var isRestorePending = true
+    private var pendingWorkDurationDelta = 0
+    private var pendingBreakDurationDelta = 0
 
-    private val _timerValue = MutableStateFlow(1500)
+    private val _timerValue = MutableStateFlow(TimerDataStore.DEFAULT_WORK_DURATION)
     val timerValue: StateFlow<Int> = _timerValue.asStateFlow()
 
     private val _isRunning = MutableStateFlow(false)
@@ -88,17 +97,42 @@ class PomodoroViewModel : ViewModel {
     private val _isWorkSession = MutableStateFlow(true)
     val isWorkSession: StateFlow<Boolean> = _isWorkSession.asStateFlow()
 
-    private val _workDuration = MutableStateFlow(1500)
+    private val _workDuration = MutableStateFlow(TimerDataStore.DEFAULT_WORK_DURATION)
     val workDuration: StateFlow<Int> = _workDuration.asStateFlow()
 
-    private val _breakDuration = MutableStateFlow(300)
+    private val _breakDuration = MutableStateFlow(TimerDataStore.DEFAULT_BREAK_DURATION)
     val breakDuration: StateFlow<Int> = _breakDuration.asStateFlow()
+
+    companion object {
+        private const val DURATION_STEP = 60
+        private const val MIN_WORK_DURATION = 60
+        private const val MAX_WORK_DURATION = 6000
+        private const val MIN_BREAK_DURATION = 60
+        private const val MAX_BREAK_DURATION = 1800
+    }
 
     constructor(dataStore: TimerDataStore) : super() {
         savedStateFlow = dataStore.savedStateFlow
         saveTimerState = dataStore::saveTimerState
+        saveWorkDuration = dataStore::saveWorkDuration
+        saveBreakDuration = dataStore::saveBreakDuration
         nowMillis = System::currentTimeMillis
         delayMillis = { delay(it) }
+        restoreState()
+    }
+
+    internal constructor(
+        dataStore: TimerDataStore,
+        nowMillis: () -> Long,
+        scope: CoroutineScope,
+        delayMillis: suspend (Long) -> Unit = { delay(it) }
+    ) : super(scope) {
+        savedStateFlow = dataStore.savedStateFlow
+        saveTimerState = dataStore::saveTimerState
+        saveWorkDuration = dataStore::saveWorkDuration
+        saveBreakDuration = dataStore::saveBreakDuration
+        this.nowMillis = nowMillis
+        this.delayMillis = delayMillis
         restoreState()
     }
 
@@ -107,18 +141,67 @@ class PomodoroViewModel : ViewModel {
         saveTimerState: suspend (Int, Boolean, Boolean, Long?) -> Unit,
         nowMillis: () -> Long,
         scope: CoroutineScope,
-        delayMillis: suspend (Long) -> Unit = { delay(it) }
+        delayMillis: suspend (Long) -> Unit = { delay(it) },
+        saveWorkDuration: suspend (Int) -> Unit = {},
+        saveBreakDuration: suspend (Int) -> Unit = {}
     ) : super(scope) {
         this.savedStateFlow = savedStateFlow
-        this.saveTimerState = saveTimerState
+        this.saveTimerState = { remaining, isWork, isRunning, targetTime, _ ->
+            saveTimerState(remaining, isWork, isRunning, targetTime)
+        }
+        this.saveWorkDuration = saveWorkDuration
+        this.saveBreakDuration = saveBreakDuration
         this.nowMillis = nowMillis
         this.delayMillis = delayMillis
         restoreState()
     }
 
+    private fun enqueueTimerStateSave(
+        timeRemaining: Int,
+        isWork: Boolean,
+        isRunning: Boolean,
+        targetTime: Long?,
+        isSessionTouched: Boolean
+    ) {
+        viewModelScope.launch {
+            editMutex.withLock {
+                saveTimerState(timeRemaining, isWork, isRunning, targetTime, isSessionTouched)
+            }
+        }
+    }
+
+    private fun enqueueWorkDurationSave(workDuration: Int) {
+        viewModelScope.launch {
+            editMutex.withLock {
+                saveWorkDuration(workDuration)
+            }
+        }
+    }
+
+    private fun enqueueBreakDurationSave(breakDuration: Int) {
+        viewModelScope.launch {
+            editMutex.withLock {
+                saveBreakDuration(breakDuration)
+            }
+        }
+    }
+
     private fun cancelRestore() {
         restoreJob?.cancel()
         restoreJob = null
+        if (isRestorePending) {
+            isRestorePending = false
+            val hasWorkDelta = pendingWorkDurationDelta != 0
+            val hasBreakDelta = pendingBreakDurationDelta != 0
+            pendingWorkDurationDelta = 0
+            pendingBreakDurationDelta = 0
+            if (hasWorkDelta) {
+                enqueueWorkDurationSave(_workDuration.value)
+            }
+            if (hasBreakDelta) {
+                enqueueBreakDurationSave(_breakDuration.value)
+            }
+        }
     }
 
     private fun cancelTimer() {
@@ -129,22 +212,54 @@ class PomodoroViewModel : ViewModel {
     private fun restoreState() {
         restoreJob = viewModelScope.launch {
             val state = savedStateFlow.first()
+            // Guard against cancellation completing concurrently with state.first().
+            ensureActive()
+            isRestorePending = false
+            val workDelta = pendingWorkDurationDelta
+            val breakDelta = pendingBreakDurationDelta
+            pendingWorkDurationDelta = 0
+            pendingBreakDurationDelta = 0
+
+            val mergedWorkDuration = (state.workDuration + workDelta).coerceIn(MIN_WORK_DURATION, MAX_WORK_DURATION)
+            val mergedBreakDuration = (state.breakDuration + breakDelta).coerceIn(MIN_BREAK_DURATION, MAX_BREAK_DURATION)
             val restored = restoreTimerState(
                 savedState = state,
                 nowMillis = nowMillis(),
-                workDuration = _workDuration.value,
-                breakDuration = _breakDuration.value
+                workDuration = mergedWorkDuration,
+                breakDuration = mergedBreakDuration
             )
-            // Guard against cancellation completing concurrently with state.first().
-            ensureActive()
+            val restoredIsUntouched = !restored.isRunning &&
+                if (state.isRunning && state.targetTime > 0L) true else !state.isSessionTouched
+
+            _workDuration.value = mergedWorkDuration
+            _breakDuration.value = mergedBreakDuration
             _isWorkSession.value = restored.isWork
-            _timerValue.value = restored.timeRemaining
+            isSessionUntouched = restoredIsUntouched
+            _timerValue.value = if (restoredIsUntouched) {
+                if (restored.isWork) mergedWorkDuration else mergedBreakDuration
+            } else {
+                restored.timeRemaining
+            }
+
+            if (mergedWorkDuration != state.workDuration) {
+                enqueueWorkDurationSave(mergedWorkDuration)
+            }
+            if (mergedBreakDuration != state.breakDuration) {
+                enqueueBreakDurationSave(mergedBreakDuration)
+            }
+
             if (restored.isRunning) {
                 startTimerInternal(preservedTargetTime = restored.targetTime)
             } else {
                 _isRunning.value = false
                 if (state.isRunning) {
-                    saveTimerState(restored.timeRemaining, restored.isWork, false, null)
+                    enqueueTimerStateSave(
+                        timeRemaining = _timerValue.value,
+                        isWork = restored.isWork,
+                        isRunning = false,
+                        targetTime = null,
+                        isSessionTouched = !restoredIsUntouched
+                    )
                 }
             }
         }
@@ -154,9 +269,13 @@ class PomodoroViewModel : ViewModel {
         cancelRestore()
         _isRunning.value = false
         cancelTimer()
-        viewModelScope.launch {
-            saveTimerState(_timerValue.value, _isWorkSession.value, false, null)
-        }
+        enqueueTimerStateSave(
+            timeRemaining = _timerValue.value,
+            isWork = _isWorkSession.value,
+            isRunning = false,
+            targetTime = null,
+            isSessionTouched = !isSessionUntouched
+        )
     }
 
     fun resetTimer() {
@@ -165,10 +284,15 @@ class PomodoroViewModel : ViewModel {
         cancelTimer()
         _timerValue.value = _workDuration.value
         _isWorkSession.value = true
-        viewModelScope.launch {
-            //datastore gets resetted
-            saveTimerState(_workDuration.value, true, false, null)
-        }
+        isSessionUntouched = true
+        //datastore gets resetted
+        enqueueTimerStateSave(
+            timeRemaining = _workDuration.value,
+            isWork = true,
+            isRunning = false,
+            targetTime = null,
+            isSessionTouched = false
+        )
     }
 
     fun startTimer() {
@@ -181,8 +305,11 @@ class PomodoroViewModel : ViewModel {
 
         timerJob = viewModelScope.launch {
             _isRunning.value = true
+            isSessionUntouched = false
             var currentTargetTime = preservedTargetTime ?: (nowMillis() + _timerValue.value * 1000L)
-            saveTimerState(_timerValue.value, _isWorkSession.value, true, currentTargetTime)
+            editMutex.withLock {
+                saveTimerState(_timerValue.value, _isWorkSession.value, true, currentTargetTime, true)
+            }
 
             while (_isRunning.value) {
                 val now = nowMillis()
@@ -194,9 +321,7 @@ class PomodoroViewModel : ViewModel {
                     if (remainingSeconds != previousSeconds && remainingSeconds % 5 == 0) {
                         val isWork = _isWorkSession.value
                         val target = currentTargetTime
-                        viewModelScope.launch {
-                            saveTimerState(remainingSeconds, isWork, true, target)
-                        }
+                        enqueueTimerStateSave(remainingSeconds, isWork, true, target, true)
                     }
                     delayMillis(((remainingMillis - 1L) % 1000L) + 1L)
                 } else if (_isWorkSession.value) {
@@ -208,47 +333,69 @@ class PomodoroViewModel : ViewModel {
                         _timerValue.value = breakRemainingSeconds
                         currentTargetTime = breakTargetTime
                         //save state on Work->Break transition
-                        saveTimerState(breakRemainingSeconds, false, true, breakTargetTime)
+                        editMutex.withLock {
+                            saveTimerState(breakRemainingSeconds, false, true, breakTargetTime, true)
+                        }
                     } else {
                         _isRunning.value = false
                         _isWorkSession.value = true
                         _timerValue.value = _workDuration.value
+                        isSessionUntouched = true
                         //save state on session end
-                        saveTimerState(_workDuration.value, true, false, null)
+                        editMutex.withLock {
+                            saveTimerState(_workDuration.value, true, false, null, false)
+                        }
                     }
                 } else {
                     _isRunning.value = false
                     _isWorkSession.value = true
                     _timerValue.value = _workDuration.value
+                    isSessionUntouched = true
                     //save state on session end
-                    saveTimerState(_workDuration.value, true, false, null)
+                    editMutex.withLock {
+                        saveTimerState(_workDuration.value, true, false, null, false)
+                    }
                 }
             }
         }
     }
 
-    fun increaseWorkTime() {
-        if (_workDuration.value < 6000){
-            _workDuration.value += 60
+    fun increaseWorkTime() = adjustWorkDuration(DURATION_STEP)
+
+    fun decreaseWorkTime() = adjustWorkDuration(-DURATION_STEP)
+
+    fun increaseBreakTime() = adjustBreakDuration(DURATION_STEP)
+
+    fun decreaseBreakTime() = adjustBreakDuration(-DURATION_STEP)
+
+    private fun adjustWorkDuration(delta: Int) {
+        val nextDuration = (_workDuration.value + delta).coerceIn(MIN_WORK_DURATION, MAX_WORK_DURATION)
+        if (nextDuration == _workDuration.value) return
+        val appliedDelta = nextDuration - _workDuration.value
+        _workDuration.value = nextDuration
+        if (!_isRunning.value && _isWorkSession.value && isSessionUntouched) {
+            _timerValue.value = nextDuration
         }
+        if (isRestorePending) {
+            pendingWorkDurationDelta += appliedDelta
+            return
+        }
+        enqueueWorkDurationSave(nextDuration)
     }
 
-    fun decreaseWorkTime() {
-        if (_workDuration.value > 60) {
-            _workDuration.value -= 60
+    private fun adjustBreakDuration(delta: Int) {
+        val nextDuration = (_breakDuration.value + delta).coerceIn(MIN_BREAK_DURATION, MAX_BREAK_DURATION)
+        if (nextDuration == _breakDuration.value) return
+        val appliedDelta = nextDuration - _breakDuration.value
+        _breakDuration.value = nextDuration
+        if (!_isRunning.value && !_isWorkSession.value && isSessionUntouched) {
+            _timerValue.value = nextDuration
         }
-    }
-
-    fun increaseBreakTime() {
-        if (_breakDuration.value < 1800){
-            _breakDuration.value += 60
+        if (isRestorePending) {
+            pendingBreakDurationDelta += appliedDelta
+            return
         }
-    }
-
-    fun decreaseBreakTime() {
-        if (_breakDuration.value > 60){
-            _breakDuration.value -= 60
-        }
+        enqueueBreakDurationSave(nextDuration)
     }
 }
 
