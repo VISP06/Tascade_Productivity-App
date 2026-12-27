@@ -1,5 +1,6 @@
 package com.example.tascade.data
 
+import com.example.tascade.model.Recurrence
 import com.example.tascade.model.Todo
 import kotlinx.coroutines.flow.Flow
 
@@ -14,7 +15,10 @@ class OfflineTodoRepository(private val todoDao: TodoDao): TodoRepository {
 
     override suspend fun deleteTodo(task: Todo) = todoDao.deleteTodo(task)
 
-    override suspend fun updateDetails(id: Int, title: String, deadline: Long?) =
-        todoDao.updateDetails(id, title, deadline)
+    override suspend fun updateDetails(id: Int, title: String, deadline: Long?, recurrence: Recurrence) =
+        todoDao.updateDetails(id, title, deadline, recurrence)
+
+    override suspend fun setCompleted(id: Int, completed: Boolean, now: Long): Todo? =
+        if (completed) todoDao.completeTask(id, now) else { todoDao.setCompleted(id, false); null }
 }
 

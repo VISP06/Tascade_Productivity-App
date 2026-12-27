@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tascade.R
+import com.example.tascade.model.Recurrence
 import com.example.tascade.model.Todo
 import com.example.tascade.ui.theme.BebasNeue
 
@@ -87,10 +88,18 @@ fun TodoCard(
                         fontFamily = BebasNeue,
                         textDecoration = if(isCurrentlyChecked) TextDecoration.LineThrough else null
                     )
+                    if (task.recurrence != Recurrence.NONE) {
+                        Text(
+                            text = "REPEATS " + task.recurrence.label.uppercase(),
+                            color = Color.Black,
+                            fontSize = 18.sp,
+                            fontFamily = BebasNeue
+                        )
+                    }
                     task.deadline?.let { deadline ->
                         val overdue = task.isOverdue(now)
                         Text(
-                            text = (if (overdue) "OVERDUE Â· " else "DUE Â· ") + formatDeadline(deadline),
+                            text = (if (overdue) "OVERDUE Ãƒâ€šÃ‚Â· " else "DUE Ãƒâ€šÃ‚Â· ") + formatDeadline(deadline),
                             color = if (overdue) Color(0xFFDC2626) else Color.Black,
                             fontSize = 18.sp,
                             fontFamily = BebasNeue

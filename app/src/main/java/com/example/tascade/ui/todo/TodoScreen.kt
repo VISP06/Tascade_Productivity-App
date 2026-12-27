@@ -48,6 +48,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.tascade.R
 import com.example.tascade.TodoViewModel
+import com.example.tascade.model.Recurrence
 import com.example.tascade.model.Todo
 import com.example.tascade.ui.todo.components.TodoCard
 import com.example.tascade.ui.todo.components.TodoFAB
@@ -90,10 +91,11 @@ fun TodoScreen(
                 confirmLabel = "Save",
                 initialTitle = editing.title,
                 initialDeadline = editing.deadline,
+                initialRecurrence = editing.recurrence,
                 onDismiss = { editingId = null },
-                onConfirm = { title, deadline ->
+                onConfirm = { title, deadline, recurrence ->
                     if (deadline != null) askForNotifications()
-                    vm.editTask(editing, title, deadline)
+                    vm.editTask(editing, title, deadline, recurrence)
                 }
             )
         }
@@ -102,9 +104,9 @@ fun TodoScreen(
         topBar = { TodoTopBar(topBarHeadingId = R.string.top_bar_title1) },
         floatingActionButton = { TodoFAB(
             onAddClicked = {
-                    incomingTitle:String, deadline: Long? ->
+                    incomingTitle:String, deadline: Long?, recurrence: Recurrence ->
                 if (deadline != null) askForNotifications()
-                vm.addTodo(titleInput = incomingTitle, deadline = deadline)
+                vm.addTodo(titleInput = incomingTitle, deadline = deadline, recurrence = recurrence)
             },
             modifier = Modifier.padding(globalPadding),
 

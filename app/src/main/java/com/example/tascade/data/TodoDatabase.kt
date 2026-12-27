@@ -1,4 +1,4 @@
-﻿package com.example.tascade.data
+package com.example.tascade.data
 
 import android.content.Context
 import androidx.room.Database
@@ -6,7 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.example.tascade.model.Todo
 
-@Database(entities = [Todo::class], version = 2, exportSchema = true)
+@Database(entities = [Todo::class], version = 3, exportSchema = true)
 abstract class TodoDatabase: RoomDatabase() {
     abstract fun todoDao(): TodoDao
     companion object{
@@ -18,7 +18,7 @@ abstract class TodoDatabase: RoomDatabase() {
             return Instance ?: synchronized(this){
                 Room
                     .databaseBuilder(context, TodoDatabase::class.java, "todo_database")
-                    .addMigrations(TODO_MIGRATION_1_2)
+                    .addMigrations(TODO_MIGRATION_1_2, TODO_MIGRATION_2_3)
                     .build()
                     .also{Instance = it}
             }

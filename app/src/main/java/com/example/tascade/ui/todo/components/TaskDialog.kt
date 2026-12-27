@@ -45,6 +45,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import com.example.tascade.model.Recurrence
 import com.example.tascade.ui.theme.BebasNeue
 import com.example.tascade.util.combineDateAndTime
 import com.example.tascade.util.deadlineHour
@@ -68,9 +72,11 @@ fun TaskDialog(
     confirmLabel: String,
     initialTitle: String,
     initialDeadline: Long?,
+    initialRecurrence: Recurrence = Recurrence.NONE,
     onDismiss: () -> Unit,
-    onConfirm: (title: String, deadline: Long?) -> Unit
+    onConfirm: (title: String, deadline: Long?, recurrence: Recurrence) -> Unit
 ) {
+    var recurrence by rememberSaveable { mutableStateOf(initialRecurrence) }
     var title by rememberSaveable { mutableStateOf(initialTitle) }
     var deadline by rememberSaveable { mutableStateOf(initialDeadline) }
     var stage by rememberSaveable { mutableStateOf(STAGE_NONE) }
@@ -118,6 +124,30 @@ fun TaskDialog(
                     onClick = { deadline = null }
                 )
             }
+            Spacer(Modifier.height(16.dp))
+            Text(text = "REPEAT", color = Color.Black, fontSize = 20.sp, fontFamily = BebasNeue)
+            Spacer(Modifier.height(4.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Recurrence.entries.forEach { option ->
+                    val selected = option == recurrence
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .border(width = 2.dp, color = Color.Black)
+                            .background(if (selected) Blue else Color.White)
+                            .selectable(selected = selected, role = Role.RadioButton, onClick = { recurrence = option })
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = option.label.uppercase(),
+                            color = if (selected) Color.White else Color.Black,
+                            fontSize = 16.sp,
+                            fontFamily = BebasNeue
+                        )
+                    }
+                }
+            }
             Spacer(Modifier.height(20.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 NeoButton(text = "Cancel", container = Color.White, content = Color.Black, onClick = onDismiss)
@@ -127,7 +157,7 @@ fun TaskDialog(
                     content = Color.White,
                     enabled = isConfirmEnabled,
                     onClick = {
-                        onConfirm(title.trim(), deadline)
+                        onConfirm(title.trim(), deadline, recurrence)
                         onDismiss()
                     }
                 )

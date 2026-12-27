@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.tascade.alarm.NoTaskReminders
 import com.example.tascade.alarm.TaskReminders
 import com.example.tascade.data.TodoRepository
+import com.example.tascade.model.Recurrence
 import com.example.tascade.model.Todo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,12 +33,13 @@ class TodoViewModel(
         )
 
     //the database work must run in the background and we achieve this using coroutines, the actual insertion is handled by a background worker
-    fun addTodo(titleInput:String, deadline: Long? = null){
+    fun addTodo(titleInput:String, deadline: Long? = null, recurrence: Recurrence = Recurrence.NONE){
         val title = normalizeTaskTitle(titleInput) ?: return
         val newTask = Todo(
             title = title,
             isCompleted = false,
-            deadline = deadline
+            deadline = deadline,
+            recurrence = recurrence
         )
         viewModelScope.launch{
             val id = repository.insertTodo(newTask)
@@ -55,19 +57,21 @@ class TodoViewModel(
     }
 
     /** Changes title and deadline. A blank title is rejected and nothing changes. */
-    fun editTask(task: Todo, titleInput: String, deadline: Long?) {
+    fun editTask(task: Todo, titleInput: String, deadline: Long?, recurrence: Recurrence = task.recurrence) {
         val title = normalizeTaskTitle(titleInput) ?: return
         viewModelScope.launch {
-            repository.updateDetails(task.id, title, deadline)
-            syncReminder(task.copy(title = title, deadline = deadline))
+            repository.updateDetails(task.id, title, deadline, recurrence)
+            syncReminder(task.copy(title = title, deadline = deadline, recurrence = recurrence))
         }
     }
 
     fun updateTask(task:Todo){
         val clonedTask = task.copy(isCompleted = !task.isCompleted)
         viewModelScope.launch {
-            repository.updateTodo(clonedTask)
+            // Only the completion flag is written, so a stale copy cannot reset nextCreated.
+            val next = repository.setCompleted(task.id, clonedTask.isCompleted, System.currentTimeMillis())
             syncReminder(clonedTask)
+            if (next != null) syncReminder(next)
         }
     }
 }
