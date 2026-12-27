@@ -53,7 +53,7 @@ fun MainBottomBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(TascadeTheme.colors.highlight)
+            .background(TascadeTheme.colors.bar)
             .navigationBarsPadding()
             .height(80.dp)
             .border(width = 3.dp, color = TascadeTheme.colors.border)
@@ -144,7 +144,7 @@ fun TaskIconFocused(modifier:Modifier = Modifier) {
             Modifier
                 .fillMaxSize()
                 .offset(x = (-4).dp, y = (-4).dp)
-                .background(color = TascadeTheme.colors.secondary, shape = RectangleShape)
+                .background(color = TascadeTheme.colors.selected, shape = RectangleShape)
                 .border(2.dp, color = TascadeTheme.colors.border),
             contentAlignment = Alignment.Center
 
@@ -156,11 +156,11 @@ fun TaskIconFocused(modifier:Modifier = Modifier) {
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
-                    tint = TascadeTheme.colors.onPrimary
+                    tint = TascadeTheme.colors.onSelected
                 )
                 Text(
                     text = "TASKS",
-                    color = TascadeTheme.colors.onPrimary,
+                    color = TascadeTheme.colors.onSelected,
                     style = androidx.compose.ui.text.TextStyle(
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
@@ -187,7 +187,7 @@ fun TimerIconFocused(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxSize()
                 .offset(x = (-4).dp, y = (-4).dp)
-                .background(TascadeTheme.colors.secondary)
+                .background(TascadeTheme.colors.selected)
                 .border(width = 3.dp, color = TascadeTheme.colors.border),
             contentAlignment = Alignment.Center
         ) {
@@ -195,12 +195,12 @@ fun TimerIconFocused(modifier: Modifier = Modifier) {
                 Icon(
                     imageVector = Icons.Default.Timer,
                     contentDescription = null,
-                    tint = TascadeTheme.colors.onPrimary,
+                    tint = TascadeTheme.colors.onSelected,
                     modifier = Modifier.size(28.dp)
                 )
                 Text(
                     text = "TIMER",
-                    color = TascadeTheme.colors.onPrimary,
+                    color = TascadeTheme.colors.onSelected,
                     style = androidx.compose.ui.text.TextStyle(
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
@@ -218,7 +218,7 @@ fun TimerIconDefault(modifier: Modifier = Modifier,onTimerClick:()->Unit){
         modifier = modifier
             .height(80.dp)
             .aspectRatio(1f)
-            .background(color = TascadeTheme.colors.highlight)
+            .background(color = TascadeTheme.colors.bar)
             .clickable(
                 onClick = {
                     onTimerClick()
@@ -231,11 +231,11 @@ fun TimerIconDefault(modifier: Modifier = Modifier,onTimerClick:()->Unit){
                 imageVector = Icons.Default.Timer,
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
-                tint = TascadeTheme.colors.onHighlight
+                tint = TascadeTheme.colors.onBar
             )
             Text(
                 text = "Timer",
-                color = TascadeTheme.colors.onHighlight,
+                color = TascadeTheme.colors.onBar,
                 style = androidx.compose.ui.text.TextStyle(
                     fontWeight = FontWeight.Bold,
                     fontFamily = BebasNeue,
@@ -252,7 +252,7 @@ fun TaskIconDefault(modifier: Modifier = Modifier, onTaskClick:()->Unit){
         modifier = modifier
             .height(80.dp)
             .aspectRatio(1f)
-            .background(color = TascadeTheme.colors.highlight)
+            .background(color = TascadeTheme.colors.bar)
             .clickable(
                 onClick = {
                     onTaskClick()
@@ -265,11 +265,11 @@ fun TaskIconDefault(modifier: Modifier = Modifier, onTaskClick:()->Unit){
                 imageVector = Icons.Default.CheckCircle,
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
-                tint = TascadeTheme.colors.onHighlight
+                tint = TascadeTheme.colors.onBar
             )
             Text(
                 text = "TASKS",
-                color = TascadeTheme.colors.onHighlight,
+                color = TascadeTheme.colors.onBar,
                 style = androidx.compose.ui.text.TextStyle(
                     fontWeight = FontWeight.Bold,
                     fontFamily = BebasNeue,
@@ -293,7 +293,7 @@ fun NotesIconFocused(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxSize()
                 .offset(x = (-4).dp, y = (-4).dp)
-                .background(TascadeTheme.colors.secondary)
+                .background(TascadeTheme.colors.selected)
                 .border(width = 3.dp, color = TascadeTheme.colors.border),
             contentAlignment = Alignment.Center
         ) {
@@ -301,12 +301,12 @@ fun NotesIconFocused(modifier: Modifier = Modifier) {
                 Icon(
                     imageVector = Icons.Default.Star,
                     contentDescription = null,
-                    tint = TascadeTheme.colors.onPrimary,
+                    tint = TascadeTheme.colors.onSelected,
                     modifier = Modifier.size(28.dp)
                 )
                 Text(
                     text = "NOTES",
-                    color = TascadeTheme.colors.onPrimary,
+                    color = TascadeTheme.colors.onSelected,
                     style = androidx.compose.ui.text.TextStyle(
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
@@ -324,7 +324,7 @@ fun NotesIconDefault(modifier: Modifier = Modifier, onNotesClick: () -> Unit) {
         modifier = modifier
             .height(80.dp)
             .aspectRatio(1f)
-            .background(color = TascadeTheme.colors.highlight)
+            .background(color = TascadeTheme.colors.bar)
             .clickable(
                 onClick = {
                     onNotesClick()
@@ -337,11 +337,11 @@ fun NotesIconDefault(modifier: Modifier = Modifier, onNotesClick: () -> Unit) {
                 imageVector = Icons.Default.Star,
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
-                tint = TascadeTheme.colors.onHighlight
+                tint = TascadeTheme.colors.onBar
             )
             Text(
                 text = "NOTES",
-                color = TascadeTheme.colors.onHighlight,
+                color = TascadeTheme.colors.onBar,
                 style = androidx.compose.ui.text.TextStyle(
                     fontWeight = FontWeight.Bold,
                     fontFamily = BebasNeue,

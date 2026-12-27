@@ -108,7 +108,7 @@ fun TaskDialog(
             Spacer(Modifier.height(4.dp))
             NeoButton(
                 text = deadline?.let { formatDeadline(it) } ?: "Set deadline",
-                container = TascadeTheme.colors.surface,
+                container = TascadeTheme.colors.button,
                 content = TascadeTheme.colors.onSurface,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { stage = STAGE_DATE }
@@ -133,7 +133,7 @@ fun TaskDialog(
                         modifier = Modifier
                             .weight(1f)
                             .border(width = 2.dp, color = TascadeTheme.colors.border)
-                            .background(if (selected) TascadeTheme.colors.primary else TascadeTheme.colors.surface)
+                            .background(if (selected) TascadeTheme.colors.primary else TascadeTheme.colors.button)
                             .selectable(selected = selected, role = Role.RadioButton, onClick = { recurrence = option })
                             .padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center
@@ -149,7 +149,7 @@ fun TaskDialog(
             }
             Spacer(Modifier.height(20.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                NeoButton(text = "Cancel", container = TascadeTheme.colors.surface, content = TascadeTheme.colors.onSurface, onClick = onDismiss)
+                NeoButton(text = "Cancel", container = TascadeTheme.colors.button, content = TascadeTheme.colors.onSurface, onClick = onDismiss)
                 NeoButton(
                     text = confirmLabel,
                     container = TascadeTheme.colors.primary,
@@ -209,7 +209,7 @@ private fun DeadlineDatePicker(initialDate: Long?, onDismiss: () -> Unit, onPick
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    NeoButton(text = "Cancel", container = TascadeTheme.colors.surface, content = TascadeTheme.colors.onSurface, onClick = onDismiss)
+                    NeoButton(text = "Cancel", container = TascadeTheme.colors.button, content = TascadeTheme.colors.onSurface, onClick = onDismiss)
                     NeoButton(
                         text = "Next",
                         container = TascadeTheme.colors.primary,
@@ -236,20 +236,20 @@ private fun DeadlineTimePicker(initialHour: Int, initialMinute: Int, onDismiss: 
                     state = state,
                     colors = TimePickerDefaults.colors(
                         containerColor = TascadeTheme.colors.surface,
-                        clockDialColor = TascadeTheme.colors.brandYellow,
+                        clockDialColor = TascadeTheme.colors.dial,
                         clockDialSelectedContentColor = TascadeTheme.colors.onPrimary,
-                        clockDialUnselectedContentColor = TascadeTheme.colors.onHighlight,
+                        clockDialUnselectedContentColor = TascadeTheme.colors.onDial,
                         selectorColor = TascadeTheme.colors.primary,
                         timeSelectorSelectedContainerColor = TascadeTheme.colors.primary,
                         timeSelectorSelectedContentColor = TascadeTheme.colors.onPrimary,
-                        timeSelectorUnselectedContainerColor = TascadeTheme.colors.brandYellow,
-                        timeSelectorUnselectedContentColor = TascadeTheme.colors.onHighlight
+                        timeSelectorUnselectedContainerColor = TascadeTheme.colors.dial,
+                        timeSelectorUnselectedContentColor = TascadeTheme.colors.onDial
                     )
                 )
             }
             Spacer(Modifier.height(12.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                NeoButton(text = "Cancel", container = TascadeTheme.colors.surface, content = TascadeTheme.colors.onSurface, onClick = onDismiss)
+                NeoButton(text = "Cancel", container = TascadeTheme.colors.button, content = TascadeTheme.colors.onSurface, onClick = onDismiss)
                 NeoButton(
                     text = "Set",
                     container = TascadeTheme.colors.primary,

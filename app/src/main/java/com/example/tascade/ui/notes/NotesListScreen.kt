@@ -227,12 +227,12 @@ fun NotesTopBar(modifier: Modifier = Modifier, title: String, onProfileClick: ()
         modifier = Modifier
             .fillMaxWidth()
             .height(140.dp)
-            .background(TascadeTheme.colors.primary) // Deep Blue
+            .background(TascadeTheme.colors.header) // Deep Blue
             .border(width = 3.dp, color = TascadeTheme.colors.border)
     ) {
         Text(
             text = title,
-            color = TascadeTheme.colors.onPrimary,
+            color = TascadeTheme.colors.onHeader,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 5.sp,
             fontSize = 64.sp,

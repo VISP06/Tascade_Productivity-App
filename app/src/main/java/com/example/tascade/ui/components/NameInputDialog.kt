@@ -66,8 +66,8 @@ fun NameInputDialog(
                         onValueChange = { text = it },
                         singleLine = true,
                         colors = TextFieldDefaults.colors(
-                            focusedContainerColor = TascadeTheme.colors.surface,
-                            unfocusedContainerColor = TascadeTheme.colors.surface,
+                            focusedContainerColor = TascadeTheme.colors.input,
+                            unfocusedContainerColor = TascadeTheme.colors.input,
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
                             focusedTextColor = TascadeTheme.colors.onSurface,
@@ -84,7 +84,7 @@ fun NameInputDialog(
                     OutlinedButton(
                         onClick = onDismiss,
                         shape = RectangleShape,
-                        colors = ButtonDefaults.buttonColors(containerColor = TascadeTheme.colors.surface),
+                        colors = ButtonDefaults.buttonColors(containerColor = TascadeTheme.colors.button),
                         border = BorderStroke(3.dp, TascadeTheme.colors.border)
                     ) { Text("Cancel", color = TascadeTheme.colors.onSurface, fontWeight = FontWeight.Bold) }
                     OutlinedButton(

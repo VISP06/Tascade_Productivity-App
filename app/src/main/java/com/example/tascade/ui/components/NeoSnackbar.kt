@@ -43,7 +43,7 @@ fun NeoSnackbar(data: SnackbarData) {
         Row(
             modifier = Modifier
                 .offset(x = (-4).dp, y = (-4).dp)
-                .background(TascadeTheme.colors.primary)
+                .background(TascadeTheme.colors.header)
                 .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -52,7 +52,7 @@ fun NeoSnackbar(data: SnackbarData) {
         ) {
             Text(
                 text = data.visuals.message,
-                color = TascadeTheme.colors.onPrimary,
+                color = TascadeTheme.colors.onHeader,
                 fontSize = 20.sp,
                 fontFamily = BebasNeue,
                 fontWeight = FontWeight.Bold,

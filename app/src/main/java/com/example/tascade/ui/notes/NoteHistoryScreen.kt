@@ -90,7 +90,7 @@ fun NoteHistoryScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(140.dp)
-                    .background(TascadeTheme.colors.primary)
+                    .background(TascadeTheme.colors.header)
                     .border(width = 3.dp, color = TascadeTheme.colors.border)
                     .padding(start = 16.dp, top = 40.dp),
                 contentAlignment = Alignment.CenterStart
@@ -108,7 +108,7 @@ fun NoteHistoryScreen(
                     }
                     Text(
                         text = "HISTORY",
-                        color = TascadeTheme.colors.onPrimary,
+                        color = TascadeTheme.colors.onHeader,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 5.sp,
                         fontSize = 44.sp,
@@ -174,7 +174,7 @@ private fun VersionDetail(version: NoteVersion, onClose: () -> Unit, onRestore: 
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            BrutalButton("BACK", TascadeTheme.colors.surface, TascadeTheme.colors.onSurface, Modifier.weight(1f), onClose)
+            BrutalButton("BACK", TascadeTheme.colors.button, TascadeTheme.colors.onSurface, Modifier.weight(1f), onClose)
             BrutalButton("RESTORE", TascadeTheme.colors.primary, TascadeTheme.colors.onPrimary, Modifier.weight(1f), onRestore)
         }
     }

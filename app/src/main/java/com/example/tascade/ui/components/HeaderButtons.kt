@@ -43,7 +43,7 @@ fun HeaderIconButton(
             modifier = Modifier
                 .fillMaxSize()
                 .offset(x = 3.dp - lift, y = 3.dp - lift)
-                .background(TascadeTheme.colors.surface)
+                .background(TascadeTheme.colors.button)
                 .border(2.dp, TascadeTheme.colors.border, RectangleShape)
                 .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
             contentAlignment = Alignment.Center

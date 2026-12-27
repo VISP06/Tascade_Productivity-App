@@ -12,7 +12,9 @@ internal data class WidgetPalette(
     val buttonRes: Int,
     val titleColor: Int,
     val textColor: Int,
-    val buttonTextColor: Int
+    val buttonTextColor: Int,
+    val toggleRes: Int,
+    val toggleTextColor: Int
 )
 
 private val LightWidgetPalette = WidgetPalette(
@@ -20,15 +22,19 @@ private val LightWidgetPalette = WidgetPalette(
     buttonRes = R.drawable.widget_button_bg,
     titleColor = 0xFF1A237E.toInt(),
     textColor = 0xFF000000.toInt(),
-    buttonTextColor = 0xFFFFFFFF.toInt()
+    buttonTextColor = 0xFFFFFFFF.toInt(),
+    toggleRes = R.drawable.widget_button_bg,
+    toggleTextColor = 0xFFFFFFFF.toInt()
 )
 
 private val DarkWidgetPalette = WidgetPalette(
     backgroundRes = R.drawable.widget_bg_dark,
     buttonRes = R.drawable.widget_button_bg_dark,
-    titleColor = 0xFFAEB7F0.toInt(),
-    textColor = 0xFFF4F1E8.toInt(),
-    buttonTextColor = 0xFFFFFFFF.toInt()
+    titleColor = 0xFFF5F5F5.toInt(),
+    textColor = 0xFFF5F5F5.toInt(),
+    buttonTextColor = 0xFFF5F5F5.toInt(),
+    toggleRes = R.drawable.widget_toggle_bg_dark,
+    toggleTextColor = 0xFF000000.toInt()
 )
 
 internal fun widgetPalette(mode: ThemeMode, systemDark: Boolean): WidgetPalette =

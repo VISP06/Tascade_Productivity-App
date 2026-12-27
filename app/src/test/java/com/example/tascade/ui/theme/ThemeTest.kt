@@ -65,18 +65,31 @@ class ThemeTest {
         assertContrast("overdue on surface", c.overdue, c.surface, 4.5)
         assertContrast("onPrimary on primary", c.onPrimary, c.primary, 4.5)
         assertContrast("onSecondary on secondary", c.onSecondary, c.secondary, 4.5)
+        assertContrast("onHeader on header", c.onHeader, c.header, 4.5)
+        assertContrast("onBar on bar", c.onBar, c.bar, 4.5)
+        assertContrast("onSelected on selected", c.onSelected, c.selected, 4.5)
+        assertContrast("onSurface on button", c.onSurface, c.button, 4.5)
+        assertContrast("onDial on dial", c.onDial, c.dial, 4.5)
         assertContrast("onHighlight on highlight", c.onHighlight, c.highlight, 4.5)
-        assertContrast("white on danger", Color.White, c.danger, 4.5)
-        assertContrast("white on pause", Color.White, c.pause, 4.5)
+        assertContrast("black on danger", Color.Black, c.danger, 4.5)
+        assertContrast("black on pause", Color.Black, c.pause, 4.5)
         assertContrast("onHighlight on checkFill", c.onHighlight, c.checkFill, 4.5)
         assertContrast("onHighlight on brandYellow", c.onHighlight, c.brandYellow, 4.5)
     }
 
     @Test
-    fun darkPalette_bordersAndShadowsStandOutFromSurfaces() {
+    fun darkPalette_usesTheSpecifiedCharcoalShadesAndYellowAccent() {
         val c = DarkTascadeColors
-        assertContrast("border on background", c.border, c.background, 3.0)
-        assertContrast("border on surface", c.border, c.surface, 3.0)
+        assertEquals(Color(0xFF242424), c.background)
+        listOf(c.surface, c.header, c.bar, c.secondary, c.surfaceTint).forEach { assertEquals(Color(0xFF333333), it) }
+        listOf(c.button, c.input, c.inputSurface).forEach { assertEquals(Color(0xFF444444), it) }
+        assertEquals(Color.Black, c.border)
+        assertEquals(Color(0xFFF5F5F5), c.onSurface)
+        listOf(c.primary, c.selected, c.highlight, c.brandYellow).forEach { assertEquals(Color(0xFFFACC15), it) }
+        assertEquals(Color.Black, c.onPrimary)
+        assertEquals(Color.Black, c.onSelected)
+        assertEquals(Color(0xFF333333), c.heat.first())
+        assertEquals(Color(0xFFFACC15), c.heat.last())
     }
 
     @Test

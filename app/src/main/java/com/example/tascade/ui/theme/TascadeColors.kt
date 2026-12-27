@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Color
  * Every colour the app draws with. Screens read these from [TascadeTheme.colors] and never hard-code colours.
  *
  * Neo-brutalist rule in both modes: surfaces have a [border] outline and a hard offset shadow drawn in the
- * same [border] colour. Light mode uses black ink on yellow paper. Dark mode uses warm white ink on near-black.
+ * same [border] colour. Light mode uses black ink on yellow paper. Dark mode uses charcoal surfaces with black outlines, light text and yellow as the only accent.
  */
 data class TascadeColors(
     val isDark: Boolean,
@@ -58,7 +58,23 @@ data class TascadeColors(
     /** Timer card while on a break. */
     val breakSurface: Color,
     /** Heat map squares from no focus (0) to most (4). */
-    val heat: List<Color>
+    val heat: List<Color>,
+    /** Page header bars on the notes and profile screens, and the snackbar. */
+    val header: Color,
+    val onHeader: Color,
+    /** Bottom bar background and its unselected tab content. */
+    val bar: Color,
+    val onBar: Color,
+    /** Selected tab, with its content colour. */
+    val selected: Color,
+    val onSelected: Color,
+    /** Secondary buttons and unselected chips. */
+    val button: Color,
+    /** Text field fill in dialogs and the note editor. */
+    val input: Color,
+    /** Time picker dial and unselected time fields, with their text colour. */
+    val dial: Color,
+    val onDial: Color
 )
 
 val LightTascadeColors = TascadeColors(
@@ -87,36 +103,56 @@ val LightTascadeColors = TascadeColors(
     overdue = Color(0xFFDC2626),
     disabled = Color(0xFFB39DDB),
     breakSurface = Color.Cyan,
-    heat = listOf(Color.White, Color(0xFFC5CAE9), Color(0xFF7986CB), Color(0xFF3949AB), Color(0xFF1A237E))
+    heat = listOf(Color.White, Color(0xFFC5CAE9), Color(0xFF7986CB), Color(0xFF3949AB), Color(0xFF1A237E)),
+    header = Color(0xFF1A237E),
+    onHeader = Color.White,
+    bar = Color(0xFFF2C300),
+    onBar = Color.Black,
+    selected = Color(0xFF7B1FA2),
+    onSelected = Color.White,
+    button = Color.White,
+    input = Color.White,
+    dial = Color(0xFFFACC15),
+    onDial = Color.Black
 )
 
 val DarkTascadeColors = TascadeColors(
     isDark = true,
-    background = Color(0xFF14141F),
-    halftoneDot = Color.White.copy(alpha = 0.07f),
-    surface = Color(0xFF22233A),
-    surfaceMuted = Color(0xFF2E3050),
-    surfaceTint = Color(0xFF1B1C30),
-    inputSurface = Color(0xFF383A5C),
-    onSurface = Color(0xFFF4F1E8),
-    muted = Color(0xFFB0B3C9),
-    border = Color(0xFFEDE8DA),
-    primary = Color(0xFF3949AB),
-    onPrimary = Color.White,
-    accent = Color(0xFFAEB7F0),
-    secondary = Color(0xFF8E24AA),
-    secondaryText = Color(0xFFCE93D8),
-    checkFill = Color(0xFFF2C300),
-    onSecondary = Color.White,
-    highlight = Color(0xFFF2C300),
-    onHighlight = Color.Black,
+    background = Color(0xFF242424),
+    halftoneDot = Color.White.copy(alpha = 0.05f),
+    surface = Color(0xFF333333),
+    surfaceMuted = Color(0xFF242424),
+    surfaceTint = Color(0xFF333333),
+    inputSurface = Color(0xFF444444),
+    onSurface = Color(0xFFF5F5F5),
+    muted = Color(0xFFB3B3B3),
+    border = Color(0xFF000000),
+    primary = Color(0xFFFACC15),
+    onPrimary = Color(0xFF000000),
+    accent = Color(0xFFF5F5F5),
+    secondary = Color(0xFF333333),
+    secondaryText = Color(0xFFCCCCCC),
+    checkFill = Color(0xFFFACC15),
+    onSecondary = Color(0xFFF5F5F5),
+    highlight = Color(0xFFFACC15),
+    onHighlight = Color(0xFF000000),
     brandYellow = Color(0xFFFACC15),
-    danger = Color(0xFFD83A3A),
-    pause = Color(0xFFD32F2F),
-    overdue = Color(0xFFFF8A80),
-    disabled = Color(0xFF5C5F82),
-    breakSurface = Color(0xFF0D3B46),
-    heat = listOf(Color(0xFF22233A), Color(0xFF32407A), Color(0xFF4A5BB5), Color(0xFF7986CB), Color(0xFFC5CAE9))
+    danger = Color(0xFFFF5252),
+    pause = Color(0xFFFF5252),
+    overdue = Color(0xFFFF7A7A),
+    disabled = Color(0xFF777777),
+    breakSurface = Color(0xFF444444),
+    heat = listOf(Color(0xFF333333), Color(0xFF65592B), Color(0xFF967F24), Color(0xFFC8A61C), Color(0xFFFACC15)),
+    header = Color(0xFF333333),
+    onHeader = Color(0xFFF5F5F5),
+    bar = Color(0xFF333333),
+    onBar = Color(0xFFF5F5F5),
+    selected = Color(0xFFFACC15),
+    onSelected = Color(0xFF000000),
+    button = Color(0xFF444444),
+    input = Color(0xFF444444),
+    dial = Color(0xFF444444),
+    onDial = Color(0xFFF5F5F5)
 )
 
 val LocalTascadeColors = staticCompositionLocalOf { LightTascadeColors }

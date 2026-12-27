@@ -47,7 +47,7 @@ fun TodoTopBar(
             if (onBack != null) BackButton(onBack)
             Text(
                 text = stringResource(topBarHeadingId),
-                color = TascadeTheme.colors.onPrimary,
+                color = TascadeTheme.colors.onSecondary,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 5.sp,
                 fontSize = 64.sp,
