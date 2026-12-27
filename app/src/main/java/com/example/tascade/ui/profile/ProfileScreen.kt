@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.tascade.NoteHistoryViewModel
 import com.example.tascade.ProfileViewModel
 import com.example.tascade.R
 import com.example.tascade.ui.theme.BebasNeue
@@ -61,6 +62,8 @@ private val levelColors = listOf(
 fun ProfileScreen(
     globalPadding: PaddingValues,
     profileViewModel: ProfileViewModel,
+    historyViewModel: NoteHistoryViewModel,
+    onOpenNoteHistory: (noteId: Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val sessions by profileViewModel.sessions.collectAsState()
@@ -90,6 +93,7 @@ fun ProfileScreen(
         ) {
             StatsBlock(stats)
             HeatMapCard(grid)
+            HistorySection(historyViewModel, onOpenNoteHistory)
         }
     }
 }

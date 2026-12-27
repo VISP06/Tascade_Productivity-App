@@ -18,6 +18,9 @@ import com.example.tascade.TodoViewModel
 import com.example.tascade.TodoViewModelFactory
 import com.example.tascade.NotesViewModel
 import com.example.tascade.NotesViewModelFactory
+import com.example.tascade.NoteHistoryViewModel
+import com.example.tascade.NoteHistoryViewModelFactory
+import com.example.tascade.ui.notes.NoteHistoryScreen
 import com.example.tascade.alarm.AndroidTaskReminders
 import com.example.tascade.data.OfflineTodoRepository
 import com.example.tascade.data.TodoDatabase
@@ -52,6 +55,7 @@ fun TascadeNavGraph(
     val notesDatabase = remember { NoteDatabase.getDatabase(context) }
     val notesRepository = remember { OfflineNoteRepository(notesDatabase.noteDao()) }
     val notesViewModel: NotesViewModel = viewModel(factory = NotesViewModelFactory(notesRepository))
+    val historyViewModel: NoteHistoryViewModel = viewModel(factory = NoteHistoryViewModelFactory(notesRepository))
     val todoRepository = remember { OfflineTodoRepository(TodoDatabase.getDatabase(context).todoDao()) }
     val todoViewModel: TodoViewModel = viewModel(factory = TodoViewModelFactory(todoRepository, AndroidTaskReminders(context)))
     val widgetTasks by todoViewModel.todos.collectAsState()
@@ -79,7 +83,12 @@ fun TascadeNavGraph(
             val profileViewModel: ProfileViewModel = viewModel(
                 factory = ProfileViewModelFactory(OfflineSessionRepository(SessionDatabase.getDatabase(context).sessionDao()))
             )
-            ProfileScreen(globalPadding = innerPadding, profileViewModel = profileViewModel)
+            ProfileScreen(
+                globalPadding = innerPadding,
+                profileViewModel = profileViewModel,
+                historyViewModel = historyViewModel,
+                onOpenNoteHistory = { navController.navigate("history_note_route/$it") }
+            )
         }
         composable(route = NOTES){
             val notes by notesViewModel.visibleNotes.collectAsState()
@@ -134,12 +143,28 @@ fun TascadeNavGraph(
                 onEditClick = {
                     navController.navigate("edit_note_route?noteId=$noteId")
                 },
+                onHistoryClick = { navController.navigate("history_note_route/$noteId") },
                 onDeleteClick = {
                     if (note != null) {
                         notesViewModel.deleteNote(note)
                     }
                     navController.popBackStack()
                 },
+                globalPadding = innerPadding
+            )
+        }
+        composable(
+            route = AppRoutes.HISTORY_NOTE,
+            arguments = listOf(navArgument("noteId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val noteId = backStackEntry.arguments?.getInt("noteId") ?: -1
+            val notesList by notesViewModel.notes.collectAsState()
+            val versions by remember(noteId) { historyViewModel.versions(noteId) }.collectAsState(initial = emptyList())
+            NoteHistoryScreen(
+                noteTitle = notesList.find { it.id == noteId }?.title.orEmpty(),
+                versions = versions,
+                onRestore = { id, done -> historyViewModel.restoreVersion(id, done) },
+                onNavigateUp = { navController.popBackStack() },
                 globalPadding = innerPadding
             )
         }

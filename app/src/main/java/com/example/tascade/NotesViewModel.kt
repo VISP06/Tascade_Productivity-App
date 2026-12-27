@@ -1,4 +1,4 @@
-﻿package com.example.tascade
+package com.example.tascade
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -128,33 +128,31 @@ class NotesViewModel(private val repository: NoteRepository) : ViewModel() {
         }
     }
 
-    /** Re-inserts a deleted note with its original id and content (insert replaces on conflict). */
+    /** Brings a just-deleted note back from the recovery list: same id, content, folder and tags. */
     fun restoreNote(note: Note) {
         viewModelScope.launch {
             deleteJobs.remove(note.id)?.join()
-            try {
-                repository.insertNote(note)
-            } catch (e: android.database.sqlite.SQLiteConstraintException) {
-                // Its folder was deleted after the note was; restore it unfiled instead of losing it.
-                repository.insertNote(note.copy(folderId = null))
+            if (!repository.restoreDeletedNote(note.id)) {
+                try {
+                    repository.insertNote(note)
+                } catch (e: android.database.sqlite.SQLiteConstraintException) {
+                    repository.insertNote(note.copy(folderId = null))
+                }
             }
-            // Deleting the note removed its tag links (cascade), so put them back.
-            deletedTagIds.remove(note.id)?.let { repository.setNoteTags(note.id, it) }
         }
     }
 
     private val deleteJobs = mutableMapOf<Int, Job>()
-    private val deletedTagIds = mutableMapOf<Int, List<Int>>()
 
+    /** The note moves to the recovery list (kept 30 days) together with its tags. */
     fun deleteNote(note: Note) {
-        deleteJobs[note.id] = viewModelScope.launch {
-            // Remember the tags first: the delete cascades to the cross-ref rows.
-            deletedTagIds[note.id] = repository.getTagIdsForNote(note.id)
-            repository.deleteNote(note)
-        }
+        deleteJobs[note.id] = viewModelScope.launch { repository.deleteNote(note) }
+    }
+
+    init {
+        viewModelScope.launch { repository.purgeExpired() }
     }
 }
-
 class NotesViewModelFactory(private val repository: NoteRepository) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(NotesViewModel::class.java)) {

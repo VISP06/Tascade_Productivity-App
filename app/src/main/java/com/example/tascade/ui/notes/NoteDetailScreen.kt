@@ -54,6 +54,7 @@ fun NoteDetailScreen(
     isLoading: Boolean,
     onNavigateUp: () -> Unit,
     onEditClick: () -> Unit,
+    onHistoryClick: () -> Unit,
     onDeleteClick: () -> Unit,
     globalPadding: PaddingValues
 ) {
@@ -274,6 +275,8 @@ fun NoteDetailScreen(
                         Spacer(modifier = Modifier.height(20.dp))
                     }
 
+                    BrutalButton("HISTORY", Color.White, Color.Black, Modifier.fillMaxWidth(), onHistoryClick)
+                    Spacer(modifier = Modifier.height(16.dp))
                     // Edit Action Button at the bottom
                     val editInteractionSource = remember { MutableInteractionSource() }
                     val editIsPressed by editInteractionSource.collectIsPressedAsState()
