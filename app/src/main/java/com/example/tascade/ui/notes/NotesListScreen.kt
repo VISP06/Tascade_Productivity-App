@@ -222,26 +222,14 @@ fun NotesListScreen(
 }
 
 @Composable
-fun NotesTopBar(modifier: Modifier = Modifier, title: String, onProfileClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(140.dp)
-            .background(TascadeTheme.colors.header) // Deep Blue
-            .border(width = 3.dp, color = TascadeTheme.colors.border)
-    ) {
-        Text(
-            text = title,
-            color = TascadeTheme.colors.onHeader,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 5.sp,
-            fontSize = 64.sp,
-            fontFamily = BebasNeue,
-            modifier = modifier.padding(start = 36.dp, top = 40.dp)
-        )
-        com.example.tascade.ui.components.ProfileButton(onProfileClick, Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 14.dp))
-    }
-}
+fun NotesTopBar(modifier: Modifier = Modifier, title: String, onProfileClick: () -> Unit) =
+    com.example.tascade.ui.components.ScreenHeader(
+        title = title,
+        modifier = modifier,
+        containerColor = TascadeTheme.colors.header,
+        contentColor = TascadeTheme.colors.onHeader,
+        onProfileClick = onProfileClick
+    )
 
 @Composable
 fun NotesFAB(
