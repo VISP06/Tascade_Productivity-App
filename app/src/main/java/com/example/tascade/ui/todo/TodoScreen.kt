@@ -62,7 +62,8 @@ import com.example.tascade.ui.theme.TascadeTheme
 fun TodoScreen(
     globalPadding: PaddingValues,
     vm: TodoViewModel,
-    tasks: List<Todo>
+    tasks: List<Todo>,
+    onProfileClick: () -> Unit
 ){
     //Sound effects for clicking
     val context = LocalContext.current
@@ -104,7 +105,7 @@ fun TodoScreen(
         }
     }
     Scaffold(
-        topBar = { TodoTopBar(topBarHeadingId = R.string.top_bar_title1) },
+        topBar = { TodoTopBar(topBarHeadingId = R.string.top_bar_title1, onProfileClick = onProfileClick) },
         floatingActionButton = {
             val addTask = { incomingTitle: String, deadline: Long?, recurrence: Recurrence ->
                 if (deadline != null) askForNotifications()

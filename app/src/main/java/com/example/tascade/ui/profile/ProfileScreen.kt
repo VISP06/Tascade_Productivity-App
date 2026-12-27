@@ -59,6 +59,7 @@ fun ProfileScreen(
     onOpenNoteHistory: (noteId: Int) -> Unit,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val sessions by profileViewModel.sessions.collectAsState()
@@ -74,7 +75,7 @@ fun ProfileScreen(
 
     Scaffold(
         modifier = modifier,
-        topBar = { TodoTopBar(topBarHeadingId = R.string.top_bar_profile) }
+        topBar = { TodoTopBar(topBarHeadingId = R.string.top_bar_profile, onBack = onBack) }
     ) { innerPadding ->
         Column(
             modifier = Modifier

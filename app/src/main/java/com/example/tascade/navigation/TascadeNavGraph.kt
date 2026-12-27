@@ -65,6 +65,8 @@ fun TascadeNavGraph(
     val widgetTasks by todoViewModel.todos.collectAsState()
     androidx.compose.runtime.LaunchedEffect(widgetTasks) { com.example.tascade.widget.TascadeWidgetProvider.refresh(context) }
 
+    val openProfile = { navController.navigate(AppRoutes.PROFILE) { launchSingleTop = true } }
+
     NavHost(
         navController = navController,
         startDestination = TASKS,
@@ -76,12 +78,13 @@ fun TascadeNavGraph(
             TodoScreen(
                 tasks = tasks,
                 vm = vm,
-                globalPadding = innerPadding
+                globalPadding = innerPadding,
+                onProfileClick = openProfile
             )
         }
         composable(route = POMODORO){
             PomodoroScreen(globalPadding = innerPadding, pomodoroViewModel = pomodoroViewModel, isFullScreen = isFullScreen,
-                onFullScreenToggle = onFullScreenToggle)
+                onFullScreenToggle = onFullScreenToggle, onProfileClick = openProfile)
         }
         composable(route = AppRoutes.PROFILE) {
             val profileViewModel: ProfileViewModel = viewModel(
@@ -93,6 +96,7 @@ fun TascadeNavGraph(
                 historyViewModel = historyViewModel,
                 onOpenNoteHistory = { navController.navigate("history_note_route/$it") },
                 themeMode = themeMode,
+                onBack = { navController.popBackStack() },
                 onThemeModeChange = { mode ->
                     themeScope.launch {
                         uiPreferences.setThemeMode(mode)
@@ -128,6 +132,7 @@ fun TascadeNavGraph(
                 noteTags = noteTags,
                 onDeleteNote = { notesViewModel.deleteNote(it) },
                 onUndoDelete = { notesViewModel.restoreNote(it) },
+                onProfileClick = openProfile,
                 globalPadding = innerPadding
             )
         }
