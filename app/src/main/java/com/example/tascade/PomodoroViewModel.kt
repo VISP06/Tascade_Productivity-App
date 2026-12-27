@@ -75,7 +75,9 @@ class PomodoroViewModel : ViewModel {
     private val savedStateFlow: Flow<SavedTimerState>
     private val saveTimerState: suspend (Int, Boolean, Boolean, Long?) -> Unit
     private val nowMillis: () -> Long
+    private val delayMillis: suspend (Long) -> Unit
     private var restoreJob: Job? = null
+    private var timerJob: Job? = null
 
     private val _timerValue = MutableStateFlow(1500)
     val timerValue: StateFlow<Int> = _timerValue.asStateFlow()
@@ -96,6 +98,7 @@ class PomodoroViewModel : ViewModel {
         savedStateFlow = dataStore.savedStateFlow
         saveTimerState = dataStore::saveTimerState
         nowMillis = System::currentTimeMillis
+        delayMillis = { delay(it) }
         restoreState()
     }
 
@@ -103,17 +106,24 @@ class PomodoroViewModel : ViewModel {
         savedStateFlow: Flow<SavedTimerState>,
         saveTimerState: suspend (Int, Boolean, Boolean, Long?) -> Unit,
         nowMillis: () -> Long,
-        scope: CoroutineScope
+        scope: CoroutineScope,
+        delayMillis: suspend (Long) -> Unit = { delay(it) }
     ) : super(scope) {
         this.savedStateFlow = savedStateFlow
         this.saveTimerState = saveTimerState
         this.nowMillis = nowMillis
+        this.delayMillis = delayMillis
         restoreState()
     }
 
     private fun cancelRestore() {
         restoreJob?.cancel()
         restoreJob = null
+    }
+
+    private fun cancelTimer() {
+        timerJob?.cancel()
+        timerJob = null
     }
 
     private fun restoreState() {
@@ -143,6 +153,7 @@ class PomodoroViewModel : ViewModel {
     fun pauseTimer() {
         cancelRestore()
         _isRunning.value = false
+        cancelTimer()
         viewModelScope.launch {
             saveTimerState(_timerValue.value, _isWorkSession.value, false, null)
         }
@@ -151,6 +162,7 @@ class PomodoroViewModel : ViewModel {
     fun resetTimer() {
         cancelRestore()
         _isRunning.value = false
+        cancelTimer()
         _timerValue.value = _workDuration.value
         _isWorkSession.value = true
         viewModelScope.launch {
@@ -167,41 +179,49 @@ class PomodoroViewModel : ViewModel {
     private fun startTimerInternal(preservedTargetTime: Long?) {
         if (_isRunning.value) return
 
-        viewModelScope.launch {
+        timerJob = viewModelScope.launch {
             _isRunning.value = true
-            var currentTargetTime = preservedTargetTime
+            var currentTargetTime = preservedTargetTime ?: (nowMillis() + _timerValue.value * 1000L)
             saveTimerState(_timerValue.value, _isWorkSession.value, true, currentTargetTime)
 
             while (_isRunning.value) {
-                if (_timerValue.value > 0) {
-                    delay(1000L)
-                    if (_isRunning.value) {
-                        _timerValue.value -= 1
-                        if (_timerValue.value % 5 == 0) {
-                            val remaining = _timerValue.value
-                            val isWork = _isWorkSession.value
-                            val target = currentTargetTime
-                            viewModelScope.launch {
-                                saveTimerState(remaining, isWork, true, target)
-                            }
+                val now = nowMillis()
+                val remainingMillis = currentTargetTime - now
+                if (remainingMillis > 0L) {
+                    val remainingSeconds = ceilSeconds(remainingMillis)
+                    val previousSeconds = _timerValue.value
+                    _timerValue.value = remainingSeconds
+                    if (remainingSeconds != previousSeconds && remainingSeconds % 5 == 0) {
+                        val isWork = _isWorkSession.value
+                        val target = currentTargetTime
+                        viewModelScope.launch {
+                            saveTimerState(remainingSeconds, isWork, true, target)
                         }
                     }
-                } else {
-                    delay(1000L)
-                    if (_isWorkSession.value) {
+                    delayMillis(((remainingMillis - 1L) % 1000L) + 1L)
+                } else if (_isWorkSession.value) {
+                    val breakTargetTime = currentTargetTime + _breakDuration.value * 1000L
+                    val breakRemainingMillis = breakTargetTime - now
+                    if (breakRemainingMillis > 0L) {
+                        val breakRemainingSeconds = ceilSeconds(breakRemainingMillis)
                         _isWorkSession.value = false
-                        _timerValue.value = _breakDuration.value
-                        currentTargetTime = null
+                        _timerValue.value = breakRemainingSeconds
+                        currentTargetTime = breakTargetTime
                         //save state on Work->Break transition
-                        saveTimerState(_timerValue.value, _isWorkSession.value, true, null)
+                        saveTimerState(breakRemainingSeconds, false, true, breakTargetTime)
                     } else {
                         _isRunning.value = false
                         _isWorkSession.value = true
                         _timerValue.value = _workDuration.value
-                        currentTargetTime = null
                         //save state on session end
-                        saveTimerState(_timerValue.value, _isWorkSession.value, false, null)
+                        saveTimerState(_workDuration.value, true, false, null)
                     }
+                } else {
+                    _isRunning.value = false
+                    _isWorkSession.value = true
+                    _timerValue.value = _workDuration.value
+                    //save state on session end
+                    saveTimerState(_workDuration.value, true, false, null)
                 }
             }
         }
