@@ -1,4 +1,4 @@
-﻿package com.example.tascade.data
+package com.example.tascade.data
 
 import com.example.tascade.model.Todo
 import kotlinx.coroutines.flow.Flow
@@ -9,7 +9,8 @@ interface TodoRepository {
 
     fun getAllTodos(): Flow<List<Todo>>
 
-    suspend fun insertTodo(task: Todo)
+    /** Returns the new row id. */
+    suspend fun insertTodo(task: Todo): Long
 
     suspend fun updateTodo(task: Todo)
 

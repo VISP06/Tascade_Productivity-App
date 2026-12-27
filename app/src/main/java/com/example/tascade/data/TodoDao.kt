@@ -1,4 +1,4 @@
-﻿package com.example.tascade.data
+package com.example.tascade.data
 
 import androidx.room.Dao
 import androidx.room.Delete
@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface TodoDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertTodo(todo: Todo)
+    suspend fun insertTodo(todo: Todo): Long
 
     @Delete
     suspend fun deleteTodo(todo: Todo)
@@ -24,6 +24,10 @@ interface TodoDao {
     /** Changes only title and deadline, so a stale copy of the task cannot overwrite its completion state. */
     @Query("UPDATE todo_table SET title = :title, deadline = :deadline WHERE id = :id")
     suspend fun updateDetails(id: Int, title: String, deadline: Long?)
+
+    /** Uncompleted tasks whose deadline is still ahead; used to rebuild alarms after a reboot. */
+    @Query("SELECT * FROM todo_table WHERE isCompleted = 0 AND deadline IS NOT NULL AND deadline > :now")
+    suspend fun getUpcomingDeadlines(now: Long): List<Todo>
 
     //in old code, we used _todos.sortBy{it.isCompleted} but we don't do that here instead we just change the way in which we receive the list
     //we get the list ordered in ascending order according to isCompleted

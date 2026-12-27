@@ -2,6 +2,12 @@ package com.example.tascade.ui.todo
 
 import com.example.tascade.sound.Sound
 import com.example.tascade.sound.SoundManager
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -58,6 +64,15 @@ fun TodoScreen(
     val context = LocalContext.current
 
     val sounds = remember { SoundManager.get(context) }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    // Deadline reminders need the notification permission on Android 13+. Denial only means no reminder is shown.
+    val askForNotifications = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     var editingId by rememberSaveable { mutableStateOf<Int?>(null) }
     // Ticks so an uncompleted task turns overdue while the screen is open.
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -76,7 +91,10 @@ fun TodoScreen(
                 initialTitle = editing.title,
                 initialDeadline = editing.deadline,
                 onDismiss = { editingId = null },
-                onConfirm = { title, deadline -> vm.editTask(editing, title, deadline) }
+                onConfirm = { title, deadline ->
+                    if (deadline != null) askForNotifications()
+                    vm.editTask(editing, title, deadline)
+                }
             )
         }
     }
@@ -85,6 +103,7 @@ fun TodoScreen(
         floatingActionButton = { TodoFAB(
             onAddClicked = {
                     incomingTitle:String, deadline: Long? ->
+                if (deadline != null) askForNotifications()
                 vm.addTodo(titleInput = incomingTitle, deadline = deadline)
             },
             modifier = Modifier.padding(globalPadding),

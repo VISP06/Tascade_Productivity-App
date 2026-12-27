@@ -1,8 +1,10 @@
-﻿package com.example.tascade
+package com.example.tascade
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.tascade.alarm.NoTaskReminders
+import com.example.tascade.alarm.TaskReminders
 import com.example.tascade.data.TodoRepository
 import com.example.tascade.model.Todo
 import kotlinx.coroutines.flow.Flow
@@ -16,7 +18,10 @@ import kotlinx.coroutines.launch
 /** Returns the trimmed title, or null when it is blank. */
 internal fun normalizeTaskTitle(input: String): String? = input.trim().ifEmpty { null }
 
-class TodoViewModel(private val repository: TodoRepository): ViewModel() {
+class TodoViewModel(
+    private val repository: TodoRepository,
+    private val reminders: TaskReminders = NoTaskReminders
+): ViewModel() {
 
     //we need the list returned to us from the database in Stateflow<todo> format and not in Flow<Todo>
     val todos: StateFlow<List<Todo>> = repository.getAllTodos()
@@ -35,13 +40,17 @@ class TodoViewModel(private val repository: TodoRepository): ViewModel() {
             deadline = deadline
         )
         viewModelScope.launch{
-            repository.insertTodo(newTask)
+            val id = repository.insertTodo(newTask)
+            if (id > 0) syncReminder(newTask.copy(id = id.toInt()))
         }
     }
+
+    private fun syncReminder(task: Todo) = syncReminder(reminders, task)
 
     fun deleteTodo(task: Todo) {
         viewModelScope.launch {
             repository.deleteTodo(task)
+            reminders.cancel(task.id)
         }
     }
 
@@ -50,6 +59,7 @@ class TodoViewModel(private val repository: TodoRepository): ViewModel() {
         val title = normalizeTaskTitle(titleInput) ?: return
         viewModelScope.launch {
             repository.updateDetails(task.id, title, deadline)
+            syncReminder(task.copy(title = title, deadline = deadline))
         }
     }
 
@@ -57,15 +67,26 @@ class TodoViewModel(private val repository: TodoRepository): ViewModel() {
         val clonedTask = task.copy(isCompleted = !task.isCompleted)
         viewModelScope.launch {
             repository.updateTodo(clonedTask)
+            syncReminder(clonedTask)
         }
     }
 }
 
-class TodoViewModelFactory(private val repository: TodoRepository) : ViewModelProvider.Factory {
+/** Schedules the reminder for an open task with a deadline, otherwise cancels it. */
+internal fun syncReminder(reminders: TaskReminders, task: Todo) {
+    val deadline = task.deadline
+    if (!task.isCompleted && deadline != null) reminders.schedule(task.id, task.title, deadline)
+    else reminders.cancel(task.id)
+}
+
+class TodoViewModelFactory(
+    private val repository: TodoRepository,
+    private val reminders: TaskReminders = NoTaskReminders
+) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(TodoViewModel::class.java)) {
-            return TodoViewModel(repository) as T
+            return TodoViewModel(repository, reminders) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }
