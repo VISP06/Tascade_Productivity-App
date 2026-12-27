@@ -1,4 +1,4 @@
-﻿package com.example.tascade.ui.notes
+package com.example.tascade.ui.notes
 
 import com.example.tascade.sound.Sound
 import com.example.tascade.sound.SoundManager
@@ -415,7 +415,7 @@ fun NeoBrutalistTextField(
     }
 }
 
-private fun speechErrorMessage(error: SpeechError): String = when (error) {
+internal fun speechErrorMessage(error: SpeechError): String = when (error) {
     SpeechError.NOT_AVAILABLE -> "SPEECH RECOGNITION IS NOT AVAILABLE ON THIS DEVICE"
     SpeechError.PERMISSION_DENIED -> "MICROPHONE PERMISSION DENIED. ALLOW IT IN SETTINGS TO DICTATE"
     SpeechError.NO_MATCH -> "COULD NOT UNDERSTAND. TRY AGAIN"

@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -52,6 +53,7 @@ import com.example.tascade.model.Recurrence
 import com.example.tascade.model.Todo
 import com.example.tascade.ui.todo.components.TodoCard
 import com.example.tascade.ui.todo.components.TodoFAB
+import com.example.tascade.ui.todo.components.VoiceTaskButton
 import com.example.tascade.ui.todo.components.TodoTopBar
 import com.example.tascade.util.halftoneBackground
 
@@ -102,15 +104,19 @@ fun TodoScreen(
     }
     Scaffold(
         topBar = { TodoTopBar(topBarHeadingId = R.string.top_bar_title1) },
-        floatingActionButton = { TodoFAB(
-            onAddClicked = {
-                    incomingTitle:String, deadline: Long?, recurrence: Recurrence ->
+        floatingActionButton = {
+            val addTask = { incomingTitle: String, deadline: Long?, recurrence: Recurrence ->
                 if (deadline != null) askForNotifications()
                 vm.addTodo(titleInput = incomingTitle, deadline = deadline, recurrence = recurrence)
-            },
-            modifier = Modifier.padding(globalPadding),
-
-        )
+            }
+            Column(
+                modifier = Modifier.padding(globalPadding),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                VoiceTaskButton(onConfirmed = addTask)
+                TodoFAB(onAddClicked = addTask)
+            }
         }
     ) { innerPadding ->
 
