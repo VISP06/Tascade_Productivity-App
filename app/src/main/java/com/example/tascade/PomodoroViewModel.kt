@@ -82,6 +82,7 @@ class PomodoroViewModel : ViewModel {
     private val saveBreakDuration: suspend (Int) -> Unit
     private val nowMillis: () -> Long
     private val alarms: PomodoroAlarms
+    private val onWorkSessionCompleted: (startedAt: Long, endedAt: Long, durationSeconds: Int) -> Unit
     private var activeTargetTime = 0L
     private val delayMillis: suspend (Long) -> Unit
     private val editMutex = Mutex()
@@ -115,8 +116,13 @@ class PomodoroViewModel : ViewModel {
         private const val MAX_BREAK_DURATION = 1800
     }
 
-    constructor(dataStore: TimerDataStore, alarms: PomodoroAlarms = NoAlarms) : super() {
+    constructor(
+        dataStore: TimerDataStore,
+        alarms: PomodoroAlarms = NoAlarms,
+        onWorkSessionCompleted: (Long, Long, Int) -> Unit = { _, _, _ -> }
+    ) : super() {
         this.alarms = alarms
+        this.onWorkSessionCompleted = onWorkSessionCompleted
         savedStateFlow = dataStore.savedStateFlow
         saveTimerState = dataStore::saveTimerState
         saveWorkDuration = dataStore::saveWorkDuration
@@ -131,9 +137,11 @@ class PomodoroViewModel : ViewModel {
         nowMillis: () -> Long,
         scope: CoroutineScope,
         delayMillis: suspend (Long) -> Unit = { delay(it) },
-        alarms: PomodoroAlarms = NoAlarms
+        alarms: PomodoroAlarms = NoAlarms,
+        onWorkSessionCompleted: (Long, Long, Int) -> Unit = { _, _, _ -> }
     ) : super(scope) {
         this.alarms = alarms
+        this.onWorkSessionCompleted = onWorkSessionCompleted
         savedStateFlow = dataStore.savedStateFlow
         saveTimerState = dataStore::saveTimerState
         saveWorkDuration = dataStore::saveWorkDuration
@@ -151,9 +159,11 @@ class PomodoroViewModel : ViewModel {
         delayMillis: suspend (Long) -> Unit = { delay(it) },
         saveWorkDuration: suspend (Int) -> Unit = {},
         saveBreakDuration: suspend (Int) -> Unit = {},
-        alarms: PomodoroAlarms = NoAlarms
+        alarms: PomodoroAlarms = NoAlarms,
+        onWorkSessionCompleted: (Long, Long, Int) -> Unit = { _, _, _ -> }
     ) : super(scope) {
         this.alarms = alarms
+        this.onWorkSessionCompleted = onWorkSessionCompleted
         this.savedStateFlow = savedStateFlow
         this.saveTimerState = { remaining, isWork, isRunning, targetTime, _ ->
             saveTimerState(remaining, isWork, isRunning, targetTime)
@@ -250,6 +260,10 @@ class PomodoroViewModel : ViewModel {
                 workDuration = mergedWorkDuration,
                 breakDuration = mergedBreakDuration
             )
+            // A work phase that ended while the app was closed still counts, once.
+            if (state.isRunning && state.isWork && state.targetTime > 0L && state.targetTime <= nowMillis()) {
+                reportWorkSessionCompleted(state.targetTime, mergedWorkDuration)
+            }
             val restoredIsUntouched = !restored.isRunning &&
                 if (state.isRunning && state.targetTime > 0L) true else !state.isSessionTouched
 
@@ -351,6 +365,7 @@ class PomodoroViewModel : ViewModel {
                     }
                     delayMillis(((remainingMillis - 1L) % 1000L) + 1L)
                 } else if (_isWorkSession.value) {
+                    reportWorkSessionCompleted(currentTargetTime, _workDuration.value)
                     val breakTargetTime = currentTargetTime + _breakDuration.value * 1000L
                     val breakRemainingMillis = breakTargetTime - now
                     if (breakRemainingMillis > 0L) {
@@ -387,6 +402,10 @@ class PomodoroViewModel : ViewModel {
                 }
             }
         }
+    }
+
+    private fun reportWorkSessionCompleted(endedAt: Long, durationSeconds: Int) {
+        onWorkSessionCompleted(endedAt - durationSeconds * 1000L, endedAt, durationSeconds)
     }
 
     private fun scheduleAlarms(isWork: Boolean, targetTime: Long) {
@@ -443,11 +462,15 @@ class PomodoroViewModel : ViewModel {
     }
 }
 
-class PomodoroViewModelFactory(private val timerDataStore: TimerDataStore, private val alarms: PomodoroAlarms = NoAlarms) : ViewModelProvider.Factory {
+class PomodoroViewModelFactory(
+    private val timerDataStore: TimerDataStore,
+    private val alarms: PomodoroAlarms = NoAlarms,
+    private val onWorkSessionCompleted: (Long, Long, Int) -> Unit = { _, _, _ -> }
+) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(PomodoroViewModel::class.java)) {
-            return PomodoroViewModel(timerDataStore, alarms) as T
+            return PomodoroViewModel(timerDataStore, alarms, onWorkSessionCompleted) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

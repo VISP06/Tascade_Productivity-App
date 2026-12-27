@@ -16,6 +16,13 @@ import com.example.tascade.PomodoroViewModel
 import com.example.tascade.PomodoroViewModelFactory
 import com.example.tascade.alarm.AndroidPomodoroAlarms
 import com.example.tascade.data.TimerDataStore
+import com.example.tascade.data.OfflineSessionRepository
+import com.example.tascade.data.SessionDatabase
+import com.example.tascade.model.FocusSession
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import com.example.tascade.navigation.AppRoutes
 import com.example.tascade.navigation.TascadeNavGraph
 import com.example.tascade.ui.components.MainBottomBar
@@ -36,7 +43,14 @@ fun TascadeApp() {
         val context = LocalContext.current
         val dataStore = remember(context) { TimerDataStore(context) }
         val alarms = remember(context) { AndroidPomodoroAlarms(context) }
-        val pvm: PomodoroViewModel = viewModel(factory = PomodoroViewModelFactory(dataStore, alarms))
+        // Process-wide scope so a session finishing as the screen closes is still saved.
+        val sessionScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.IO) }
+        val sessionRepository = remember(context) { OfflineSessionRepository(SessionDatabase.getDatabase(context).sessionDao()) }
+        val pvm: PomodoroViewModel = viewModel(
+            factory = PomodoroViewModelFactory(dataStore, alarms) { startedAt, endedAt, seconds ->
+                sessionScope.launch { sessionRepository.insertSession(FocusSession(startedAt = startedAt, endedAt = endedAt, durationSeconds = seconds)) }
+            }
+        )
         TascadeNavGraph(
             navController = navController,
             innerPadding = innerPadding,
