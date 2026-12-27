@@ -5,14 +5,22 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.tascade.data.NoteRepository
 import com.example.tascade.model.Note
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class NotesViewModel(private val repository: NoteRepository) : ViewModel() {
 
+    private val _isLoaded = MutableStateFlow(false)
+    /** False until the database has delivered its first list, so screens can tell "loading" from "missing". */
+    val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
+
     val notes: StateFlow<List<Note>> = repository.getAllNotes()
+        .onEach { _isLoaded.value = true }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000L),

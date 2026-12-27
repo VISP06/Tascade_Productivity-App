@@ -1,6 +1,7 @@
 package com.example.tascade
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.tascade.data.TodoRepository
 import com.example.tascade.model.Todo
@@ -11,6 +12,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+
+/** Returns the trimmed title, or null when it is blank. */
+internal fun normalizeTaskTitle(input: String): String? = input.trim().ifEmpty { null }
 
 class TodoViewModel(private val repository: TodoRepository): ViewModel() {
 
@@ -24,8 +28,9 @@ class TodoViewModel(private val repository: TodoRepository): ViewModel() {
 
     //the database work must run in the background and we achieve this using coroutines, the actual insertion is handled by a background worker
     fun addTodo(titleInput:String){
+        val title = normalizeTaskTitle(titleInput) ?: return
         val newTask = Todo(
-            title = titleInput,
+            title = title,
             isCompleted = false
         )
         viewModelScope.launch{
@@ -44,5 +49,15 @@ class TodoViewModel(private val repository: TodoRepository): ViewModel() {
         viewModelScope.launch {
             repository.updateTodo(clonedTask)
         }
+    }
+}
+
+class TodoViewModelFactory(private val repository: TodoRepository) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(TodoViewModel::class.java)) {
+            return TodoViewModel(repository) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel class")
     }
 }

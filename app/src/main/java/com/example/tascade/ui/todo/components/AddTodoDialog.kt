@@ -25,6 +25,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,8 +42,8 @@ import androidx.compose.ui.window.Dialog
 
 @Composable
 fun AddTodoDialog(showDialog: Boolean, onDismiss: () -> Unit, modifier: Modifier = Modifier, onAddClicked:(titleInput:String)->Unit) {
-    var userTodoInput by remember { mutableStateOf("") }
-    val isButtonEnabled by remember{ derivedStateOf { userTodoInput.isNotEmpty() } }
+    var userTodoInput by rememberSaveable { mutableStateOf("") }
+    val isButtonEnabled by remember{ derivedStateOf { userTodoInput.isNotBlank() } }
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -113,7 +114,7 @@ fun AddTodoDialog(showDialog: Boolean, onDismiss: () -> Unit, modifier: Modifier
                     }
                     OutlinedButton(
                         onClick = {
-                            onAddClicked(userTodoInput)
+                            onAddClicked(userTodoInput.trim())
                             onDismiss()
                         },
                         enabled = isButtonEnabled,

@@ -1,6 +1,7 @@
 package com.example.tascade.ui.notes
 
-import android.media.SoundPool
+import com.example.tascade.sound.Sound
+import com.example.tascade.sound.SoundManager
 import androidx.compose.ui.platform.LocalContext
 import com.example.tascade.R
 import androidx.compose.animation.core.animateDpAsState
@@ -33,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,23 +55,18 @@ fun NoteEditScreen(
     globalPadding: PaddingValues
 ) {
     val context = LocalContext.current
-    val soundPool = remember {
-        SoundPool.Builder()
-            .setMaxStreams(5)
-            .build()
-    }
-    val pageTurnId = remember {
-        soundPool.load(context, R.raw.page_turn, 1)
-    }
+    val sounds = remember { SoundManager.get(context) }
+    // Saveable so the draft survives rotation and process death.
+    var title by rememberSaveable { mutableStateOf("") }
+    var content by rememberSaveable { mutableStateOf("") }
+    // The stored note is copied into the draft once. Later emissions (or a restored draft) never overwrite it.
+    var draftSeeded by rememberSaveable { mutableStateOf(false) }
 
-    var title by remember { mutableStateOf("") }
-    var content by remember { mutableStateOf("") }
-
-    // Initialize state with note contents if it exists
     LaunchedEffect(note) {
-        if (note != null) {
+        if (note != null && !draftSeeded) {
             title = note.title
             content = note.content
+            draftSeeded = true
         }
     }
 
@@ -100,7 +97,7 @@ fun NoteEditScreen(
                             .background(Color.Black)
                             .clickable(
                                 onClick = {
-                                    soundPool.play(pageTurnId, 1f, 1f, 1, 0, 1f)
+                                    sounds.play(Sound.PAGE_TURN)
                                     onNavigateUp()
                                 },
                                 interactionSource = backInteractionSource,
@@ -206,7 +203,7 @@ fun NoteEditScreen(
                         .clickable(
                             onClick = {
                                 if (title.isNotBlank() || content.isNotBlank()) {
-                                    soundPool.play(pageTurnId, 1f, 1f, 1, 0, 1f)
+                                    sounds.play(Sound.PAGE_TURN)
                                     onSaveClick(title, content)
                                     onNavigateUp()
                                 }

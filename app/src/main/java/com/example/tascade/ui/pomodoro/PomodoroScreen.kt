@@ -1,7 +1,17 @@
 package com.example.tascade.ui.pomodoro
 
 import android.app.Activity
-import android.media.SoundPool
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.tascade.alarm.AndroidPomodoroAlarms
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
@@ -72,18 +82,42 @@ fun PomodoroScreen(
     val timeString = formatTimeString(time)
 
     val context = LocalContext.current
-    val soundPool = remember {
-        SoundPool.Builder()
-            .setMaxStreams(5)
-            .build()
+    val isRunning by pomodoroViewModel.isRunning.collectAsState()
+
+    // The alarm receiver is the only thing that plays the end-of-session sound.
+    // Ask for notification and exact-alarm access once, the first time a timer runs.
+    val askExactAlarm = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !AndroidPomodoroAlarms.canScheduleExact(context)) {
+            context.startActivity(
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
     }
-    val alarmSoundId = remember {
-        soundPool.load(context, R.raw.pomodoro_alarm, 1)
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        // Granted or denied, the alarm still sounds. Continue to the exact-alarm request.
+        askExactAlarm()
+    }
+    LaunchedEffect(isRunning) {
+        if (!isRunning) return@LaunchedEffect
+        val prefs = context.getSharedPreferences("tascade_prefs", android.content.Context.MODE_PRIVATE)
+        if (prefs.getBoolean("alarm_permissions_asked", false)) return@LaunchedEffect
+        prefs.edit().putBoolean("alarm_permissions_asked", true).apply()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            askExactAlarm()
+        }
     }
 
-    LaunchedEffect(time) {
-        if(time == 0)
-            soundPool.play(alarmSoundId, 1f, 1f, 1, 0, 1f)
+    // Returning from the exact-alarm settings screen: register the alarms again with the new access.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START) pomodoroViewModel.refreshAlarms()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val view = LocalView.current
     val window = (view.context as Activity).window
