@@ -29,6 +29,11 @@ import com.example.tascade.navigation.AppRoutes.DETAIL_NOTE
 import com.example.tascade.navigation.AppRoutes.EDIT_NOTE
 import com.example.tascade.ui.pomodoro.PomodoroScreen
 import com.example.tascade.ui.todo.TodoScreen
+import com.example.tascade.ProfileViewModel
+import com.example.tascade.ProfileViewModelFactory
+import com.example.tascade.data.OfflineSessionRepository
+import com.example.tascade.data.SessionDatabase
+import com.example.tascade.ui.profile.ProfileScreen
 import com.example.tascade.ui.notes.NotesListScreen
 import com.example.tascade.ui.notes.NoteDetailScreen
 import com.example.tascade.ui.notes.NoteEditScreen
@@ -66,6 +71,12 @@ fun TascadeNavGraph(
         composable(route = POMODORO){
             PomodoroScreen(globalPadding = innerPadding, pomodoroViewModel = pomodoroViewModel, isFullScreen = isFullScreen,
                 onFullScreenToggle = onFullScreenToggle)
+        }
+        composable(route = AppRoutes.PROFILE) {
+            val profileViewModel: ProfileViewModel = viewModel(
+                factory = ProfileViewModelFactory(OfflineSessionRepository(SessionDatabase.getDatabase(context).sessionDao()))
+            )
+            ProfileScreen(globalPadding = innerPadding, profileViewModel = profileViewModel)
         }
         composable(route = NOTES){
             val notes by notesViewModel.notes.collectAsState()

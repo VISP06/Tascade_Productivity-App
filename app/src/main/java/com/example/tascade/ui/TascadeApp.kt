@@ -34,7 +34,7 @@ fun TascadeApp() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
-    val showBottomBar = currentRoute in listOf(AppRoutes.TASKS, AppRoutes.POMODORO, AppRoutes.NOTES)
+    val showBottomBar = currentRoute in listOf(AppRoutes.TASKS, AppRoutes.POMODORO, AppRoutes.NOTES, AppRoutes.PROFILE)
     var isFullScreen by rememberSaveable { mutableStateOf(false) }
     
     Scaffold(

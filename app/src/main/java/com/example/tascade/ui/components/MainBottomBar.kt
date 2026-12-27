@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
@@ -120,6 +121,23 @@ fun MainBottomBar(
                         // RULE 3: Remember My Place
                         restoreState = true
                     } })
+                }
+            }
+            AnimatedContent(
+                targetState = (currentRoute == AppRoutes.PROFILE)
+            ) { isActive ->
+                if (isActive) {
+                    ProfileIconFocused()
+                } else {
+                    ProfileIconDefault(onProfileClick = {
+                        navController.navigate(AppRoutes.PROFILE) {
+                            popUpTo(navController.graph.startDestinationId) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    })
                 }
             }
         }
@@ -340,6 +358,73 @@ fun NotesIconDefault(modifier: Modifier = Modifier, onNotesClick: () -> Unit) {
             )
             Text(
                 text = "NOTES",
+                color = Color.Black,
+                style = androidx.compose.ui.text.TextStyle(
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = BebasNeue,
+                    fontSize = 12.sp
+                )
+            )
+        }
+    }
+}
+@Composable
+fun ProfileIconFocused(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .height(80.dp)
+            .clip(shape = RectangleShape)
+            .aspectRatio(1f)
+            .background(Color.Black)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .offset(x = (-4).dp, y = (-4).dp)
+                .background(Color(0xFF7B1FA2))
+                .border(width = 3.dp, color = Color.Black),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(28.dp)
+                )
+                Text(
+                    text = "PROFILE",
+                    color = Color.White,
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        fontFamily = BebasNeue
+                    )
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ProfileIconDefault(modifier: Modifier = Modifier, onProfileClick: () -> Unit) {
+    Box(
+        modifier = modifier
+            .height(80.dp)
+            .aspectRatio(1f)
+            .background(color = Color(0xFFF2C300))
+            .clickable(onClick = { onProfileClick() }),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                imageVector = Icons.Default.Person,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = Color.Black
+            )
+            Text(
+                text = "PROFILE",
                 color = Color.Black,
                 style = androidx.compose.ui.text.TextStyle(
                     fontWeight = FontWeight.Bold,
