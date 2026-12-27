@@ -3,6 +3,7 @@ package com.example.tascade.ui
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -33,8 +34,9 @@ fun TascadeApp() {
         bottomBar = { if (showBottomBar && !isFullScreen) MainBottomBar(navController = navController) }
     ) { innerPadding ->
         val context = LocalContext.current
-        val dataStore = TimerDataStore(context)
-        val pvm: PomodoroViewModel = viewModel(factory = PomodoroViewModelFactory(dataStore, AndroidPomodoroAlarms(context)))
+        val dataStore = remember(context) { TimerDataStore(context) }
+        val alarms = remember(context) { AndroidPomodoroAlarms(context) }
+        val pvm: PomodoroViewModel = viewModel(factory = PomodoroViewModelFactory(dataStore, alarms))
         TascadeNavGraph(
             navController = navController,
             innerPadding = innerPadding,

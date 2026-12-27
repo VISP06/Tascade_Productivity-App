@@ -1,6 +1,7 @@
 package com.example.tascade
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.tascade.data.TodoRepository
 import com.example.tascade.model.Todo
@@ -44,5 +45,15 @@ class TodoViewModel(private val repository: TodoRepository): ViewModel() {
         viewModelScope.launch {
             repository.updateTodo(clonedTask)
         }
+    }
+}
+
+class TodoViewModelFactory(private val repository: TodoRepository) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(TodoViewModel::class.java)) {
+            return TodoViewModel(repository) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel class")
     }
 }

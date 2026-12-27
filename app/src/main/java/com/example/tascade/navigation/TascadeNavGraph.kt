@@ -15,6 +15,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.tascade.PomodoroViewModel
 import com.example.tascade.TodoViewModel
+import com.example.tascade.TodoViewModelFactory
 import com.example.tascade.NotesViewModel
 import com.example.tascade.NotesViewModelFactory
 import com.example.tascade.data.OfflineTodoRepository
@@ -45,6 +46,8 @@ fun TascadeNavGraph(
     val notesDatabase = remember { NoteDatabase.getDatabase(context) }
     val notesRepository = remember { OfflineNoteRepository(notesDatabase.noteDao()) }
     val notesViewModel: NotesViewModel = viewModel(factory = NotesViewModelFactory(notesRepository))
+    val todoRepository = remember { OfflineTodoRepository(TodoDatabase.getDatabase(context).todoDao()) }
+    val todoViewModel: TodoViewModel = viewModel(factory = TodoViewModelFactory(todoRepository))
 
     NavHost(
         navController = navController,
@@ -52,10 +55,7 @@ fun TascadeNavGraph(
         modifier = modifier
     ){
         composable(route = TASKS){
-            //Database Instantiation
-            val databaseObject = TodoDatabase.getDatabase(context = LocalContext.current)
-            //ViewModel Instantiation
-            val vm = remember { TodoViewModel(repository = OfflineTodoRepository(todoDao = databaseObject.todoDao())) }
+            val vm = todoViewModel
             val tasks by vm.todos.collectAsState()
             TodoScreen(
                 tasks = tasks,
