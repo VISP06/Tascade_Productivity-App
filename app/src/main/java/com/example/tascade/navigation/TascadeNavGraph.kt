@@ -1,4 +1,4 @@
-package com.example.tascade.navigation
+﻿package com.example.tascade.navigation
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
@@ -77,6 +77,8 @@ fun TascadeNavGraph(
                 onAddNoteClick = {
                     navController.navigate("edit_note_route")
                 },
+                onDeleteNote = { notesViewModel.deleteNote(it) },
+                onUndoDelete = { notesViewModel.restoreNote(it) },
                 globalPadding = innerPadding
             )
         }

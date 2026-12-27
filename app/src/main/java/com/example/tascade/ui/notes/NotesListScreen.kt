@@ -1,4 +1,4 @@
-package com.example.tascade.ui.notes
+﻿package com.example.tascade.ui.notes
 
 import com.example.tascade.sound.Sound
 import com.example.tascade.sound.SoundManager
@@ -29,6 +29,16 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.example.tascade.ui.components.NeoSnackbarHost
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,12 +60,17 @@ fun NotesListScreen(
     notes: List<Note>,
     onNoteClick: (Note) -> Unit,
     onAddNoteClick: () -> Unit,
+    onDeleteNote: (Note) -> Unit,
+    onUndoDelete: (Note) -> Unit,
     globalPadding: PaddingValues
 ) {
     val context = LocalContext.current
     val sounds = remember { SoundManager.get(context) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     Scaffold(
+        snackbarHost = { NeoSnackbarHost(snackbarHostState, Modifier.padding(globalPadding)) },
         topBar = {
             NotesTopBar(title = "NOTES")
         },
@@ -127,13 +142,29 @@ fun NotesListScreen(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(notes, key = { it.id }) { note ->
-                        NoteCard(
-                            note = note,
-                            onClick = {
-                                sounds.play(Sound.PAGE_TURN)
-                                onNoteClick(note)
+                        SwipeToDeleteBox(
+                            onDelete = {
+                                sounds.play(Sound.HEAVY_CLICK)
+                                onDeleteNote(note)
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                scope.launch {
+                                    val result = snackbarHostState.showSnackbar(
+                                        message = "NOTE DELETED",
+                                        actionLabel = "UNDO",
+                                        duration = SnackbarDuration.Short
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) onUndoDelete(note)
+                                }
                             }
-                        )
+                        ) {
+                            NoteCard(
+                                note = note,
+                                onClick = {
+                                    sounds.play(Sound.PAGE_TURN)
+                                    onNoteClick(note)
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -258,4 +289,32 @@ fun NoteCard(
             }
         }
     }
+}
+
+/** Swipe either way to delete. The red background carries a black border so it matches the cards. */
+@Composable
+fun SwipeToDeleteBox(onDelete: () -> Unit, content: @Composable () -> Unit) {
+    val state = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value != SwipeToDismissBoxValue.Settled) onDelete()
+            value != SwipeToDismissBoxValue.Settled
+        }
+    )
+    SwipeToDismissBox(
+        state = state,
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFFEF4444))
+                    .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                    .padding(horizontal = 24.dp),
+                contentAlignment = if (state.dismissDirection == SwipeToDismissBoxValue.StartToEnd)
+                    Alignment.CenterStart else Alignment.CenterEnd
+            ) {
+                Icon(Icons.Default.Delete, contentDescription = "Delete note", tint = Color.White, modifier = Modifier.size(32.dp))
+            }
+        },
+        content = { content() }
+    )
 }

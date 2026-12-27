@@ -1,4 +1,4 @@
-package com.example.tascade
+﻿package com.example.tascade
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -41,6 +41,13 @@ class NotesViewModel(private val repository: NoteRepository) : ViewModel() {
     fun updateNote(note: Note) {
         viewModelScope.launch {
             repository.updateNote(note)
+        }
+    }
+
+    /** Re-inserts a deleted note with its original id and content (insert replaces on conflict). */
+    fun restoreNote(note: Note) {
+        viewModelScope.launch {
+            repository.insertNote(note)
         }
     }
 
