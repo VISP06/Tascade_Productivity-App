@@ -47,23 +47,18 @@ import com.example.tascade.util.halftoneBackground
 import com.example.tascade.util.localEpochDay
 import com.example.tascade.util.secondsByDay
 import java.util.TimeZone
+import com.example.tascade.ui.theme.TascadeTheme
+import com.example.tascade.ui.theme.ThemeMode
 
 private const val HEAT_MAP_WEEKS = 15
-private val Blue = Color(0xFF1A237E)
-private val levelColors = listOf(
-    Color.White,
-    Color(0xFFC5CAE9),
-    Color(0xFF7986CB),
-    Color(0xFF3949AB),
-    Blue
-)
-
 @Composable
 fun ProfileScreen(
     globalPadding: PaddingValues,
     profileViewModel: ProfileViewModel,
     historyViewModel: NoteHistoryViewModel,
     onOpenNoteHistory: (noteId: Int) -> Unit,
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val sessions by profileViewModel.sessions.collectAsState()
@@ -85,7 +80,7 @@ fun ProfileScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(Color(0xFFFACC15))
+                .background(TascadeTheme.colors.background)
                 .halftoneBackground()
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp),
@@ -93,6 +88,7 @@ fun ProfileScreen(
         ) {
             StatsBlock(stats)
             HeatMapCard(grid)
+            PreferencesSection(mode = themeMode, onModeChange = onThemeModeChange)
             HistorySection(historyViewModel, onOpenNoteHistory)
         }
     }
@@ -119,23 +115,23 @@ private fun StatsBlock(stats: FocusStats) {
 @Composable
 private fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
     Box(modifier = modifier.height(96.dp)) {
-        Box(modifier = Modifier.fillMaxSize().offset(x = 4.dp, y = 4.dp).background(Color.Black))
+        Box(modifier = Modifier.fillMaxSize().offset(x = 4.dp, y = 4.dp).background(TascadeTheme.colors.border))
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Blue)
-                .border(2.dp, Color.Black)
+                .background(TascadeTheme.colors.primary)
+                .border(2.dp, TascadeTheme.colors.border)
                 .padding(12.dp),
             verticalArrangement = Arrangement.Center
         ) {
             Text(
                 text = label,
-                color = Color(0xFFFACC15),
+                color = TascadeTheme.colors.brandYellow,
                 style = TextStyle(fontFamily = BebasNeue, fontWeight = FontWeight.Bold, fontSize = 18.sp, letterSpacing = 2.sp)
             )
             Text(
                 text = value,
-                color = Color.White,
+                color = TascadeTheme.colors.onPrimary,
                 style = TextStyle(fontFamily = BebasNeue, fontWeight = FontWeight.Bold, fontSize = 36.sp)
             )
         }
@@ -145,18 +141,18 @@ private fun StatCard(label: String, value: String, modifier: Modifier = Modifier
 @Composable
 private fun HeatMapCard(grid: List<List<HeatCell?>>) {
     Box(modifier = Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp)) {
-        Box(modifier = Modifier.matchParentSize().offset(x = 4.dp, y = 4.dp).background(Color.Black))
+        Box(modifier = Modifier.matchParentSize().offset(x = 4.dp, y = 4.dp).background(TascadeTheme.colors.border))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFFFFFDE7))
-                .border(2.dp, Color.Black)
+                .background(TascadeTheme.colors.surfaceTint)
+                .border(2.dp, TascadeTheme.colors.border)
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
                 text = "FOCUS HEAT MAP",
-                color = Color.Black,
+                color = TascadeTheme.colors.onSurface,
                 style = TextStyle(fontFamily = BebasNeue, fontWeight = FontWeight.Bold, fontSize = 24.sp, letterSpacing = 2.sp)
             )
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -184,8 +180,8 @@ private fun HeatSquare(cell: HeatCell?, size: Dp) {
     Box(
         modifier = Modifier
             .size(size)
-            .background(levelColors[cell.level], RectangleShape)
-            .border(if (cell.isToday) 3.dp else 1.5.dp, Color.Black, RectangleShape)
+            .background(TascadeTheme.colors.heat[cell.level], RectangleShape)
+            .border(if (cell.isToday) 3.dp else 1.5.dp, TascadeTheme.colors.border, RectangleShape)
     )
 }
 
@@ -193,8 +189,8 @@ private fun HeatSquare(cell: HeatCell?, size: Dp) {
 private fun Legend() {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         LegendText("LESS")
-        for (color in levelColors) {
-            Box(Modifier.size(16.dp).background(color).border(1.5.dp, Color.Black))
+        for (color in TascadeTheme.colors.heat) {
+            Box(Modifier.size(16.dp).background(color).border(1.5.dp, TascadeTheme.colors.border))
         }
         LegendText("MORE")
     }
@@ -204,7 +200,7 @@ private fun Legend() {
 private fun LegendText(text: String) {
     Text(
         text = text,
-        color = Color.Black,
+        color = TascadeTheme.colors.onSurface,
         modifier = Modifier.padding(horizontal = 4.dp),
         style = TextStyle(fontFamily = BebasNeue, fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = 1.sp)
     )

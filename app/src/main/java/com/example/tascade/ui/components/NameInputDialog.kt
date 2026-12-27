@@ -1,4 +1,4 @@
-﻿package com.example.tascade.ui.components
+package com.example.tascade.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.tascade.ui.theme.BebasNeue
+import com.example.tascade.ui.theme.TascadeTheme
 
 /** Neo-brutalist dialog with a single text field (used to create and rename folders and tags). */
 @Composable
@@ -46,35 +47,35 @@ fun NameInputDialog(
         Box(
             modifier = Modifier
                 .width(300.dp)
-                .background(Color.Black)
+                .background(TascadeTheme.colors.border)
                 .padding(start = 5.dp, top = 5.dp)
         ) {
             Column(
                 Modifier
                     .offset(x = (-4).dp, y = (-4).dp)
-                    .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
-                    .background(Color.White)
+                    .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
+                    .background(TascadeTheme.colors.surface)
                     .fillMaxWidth()
                     .padding(16.dp)
             ) {
-                Text(text = title, color = Color.Black, fontSize = 32.sp, fontFamily = BebasNeue, fontWeight = FontWeight.Bold)
+                Text(text = title, color = TascadeTheme.colors.onSurface, fontSize = 32.sp, fontFamily = BebasNeue, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(12.dp))
-                Box(Modifier.fillMaxWidth().background(Color.Black)) {
+                Box(Modifier.fillMaxWidth().background(TascadeTheme.colors.border)) {
                     TextField(
                         value = text,
                         onValueChange = { text = it },
                         singleLine = true,
                         colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White,
+                            focusedContainerColor = TascadeTheme.colors.surface,
+                            unfocusedContainerColor = TascadeTheme.colors.surface,
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
-                            focusedTextColor = Color.Black,
-                            unfocusedTextColor = Color.Black
+                            focusedTextColor = TascadeTheme.colors.onSurface,
+                            unfocusedTextColor = TascadeTheme.colors.onSurface
                         ),
                         modifier = Modifier
                             .offset(x = (-3).dp, y = (-3).dp)
-                            .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                            .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                             .fillMaxWidth()
                     )
                 }
@@ -83,16 +84,16 @@ fun NameInputDialog(
                     OutlinedButton(
                         onClick = onDismiss,
                         shape = RectangleShape,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.White),
-                        border = BorderStroke(3.dp, Color.Black)
-                    ) { Text("Cancel", color = Color.Black, fontWeight = FontWeight.Bold) }
+                        colors = ButtonDefaults.buttonColors(containerColor = TascadeTheme.colors.surface),
+                        border = BorderStroke(3.dp, TascadeTheme.colors.border)
+                    ) { Text("Cancel", color = TascadeTheme.colors.onSurface, fontWeight = FontWeight.Bold) }
                     OutlinedButton(
                         onClick = { if (text.isNotBlank()) onConfirm(text.trim()) },
                         enabled = text.isNotBlank(),
                         shape = RectangleShape,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1A237E)),
-                        border = BorderStroke(3.dp, Color.Black)
-                    ) { Text(confirmLabel, color = Color.White, fontWeight = FontWeight.Bold) }
+                        colors = ButtonDefaults.buttonColors(containerColor = TascadeTheme.colors.primary),
+                        border = BorderStroke(3.dp, TascadeTheme.colors.border)
+                    ) { Text(confirmLabel, color = TascadeTheme.colors.onPrimary, fontWeight = FontWeight.Bold) }
                 }
             }
         }

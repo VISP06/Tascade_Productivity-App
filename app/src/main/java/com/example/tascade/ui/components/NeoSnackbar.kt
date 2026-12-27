@@ -1,4 +1,4 @@
-﻿package com.example.tascade.ui.components
+package com.example.tascade.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tascade.ui.theme.BebasNeue
+import com.example.tascade.ui.theme.TascadeTheme
 
 /** Snackbar host that draws neo-brutalist snackbars (black offset shadow, thick border). */
 @Composable
@@ -36,14 +37,14 @@ fun NeoSnackbar(data: SnackbarData) {
         modifier = Modifier
             .padding(16.dp)
             .fillMaxWidth()
-            .background(Color.Black)
+            .background(TascadeTheme.colors.border)
             .padding(start = 5.dp, top = 5.dp)
     ) {
         Row(
             modifier = Modifier
                 .offset(x = (-4).dp, y = (-4).dp)
-                .background(Color(0xFF1A237E))
-                .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                .background(TascadeTheme.colors.primary)
+                .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -51,7 +52,7 @@ fun NeoSnackbar(data: SnackbarData) {
         ) {
             Text(
                 text = data.visuals.message,
-                color = Color.White,
+                color = TascadeTheme.colors.onPrimary,
                 fontSize = 20.sp,
                 fontFamily = BebasNeue,
                 fontWeight = FontWeight.Bold,
@@ -61,14 +62,14 @@ fun NeoSnackbar(data: SnackbarData) {
                 Box(
                     modifier = Modifier
                         .padding(start = 12.dp)
-                        .background(Color(0xFFFACC15))
-                        .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                        .background(TascadeTheme.colors.background)
+                        .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                         .clickable { data.performAction() }
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Text(
                         text = label,
-                        color = Color.Black,
+                        color = TascadeTheme.colors.onSurface,
                         fontSize = 20.sp,
                         fontFamily = BebasNeue,
                         fontWeight = FontWeight.Bold

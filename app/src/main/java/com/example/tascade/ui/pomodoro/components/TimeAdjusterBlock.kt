@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tascade.ui.theme.BebasNeue
+import com.example.tascade.ui.theme.TascadeTheme
 
 @Composable
 fun TimeAdjusterBlock(
@@ -38,14 +39,14 @@ fun TimeAdjusterBlock(
         modifier = Modifier
             .height(80.dp)
             .aspectRatio(2f)
-            .background(color = Color.Black)
+            .background(color = TascadeTheme.colors.border)
     ) {
         Box(
             modifier = Modifier
                 .height(80.dp)
                 .offset(x = (-4).dp, y = (-4).dp)
-                .background(color = Color.White)
-                .border(color = Color.Black, shape = RectangleShape, width = 2.dp)
+                .background(color = TascadeTheme.colors.surface)
+                .border(color = TascadeTheme.colors.border, shape = RectangleShape, width = 2.dp)
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center
         ) {
@@ -62,7 +63,7 @@ fun TimeAdjusterBlock(
 
                     Text(
                         text = boxName,
-                        color = Color.Black,
+                        color = TascadeTheme.colors.onSurface,
                         style = TextStyle(
                             fontSize = 16.sp,
                             fontFamily = BebasNeue,
@@ -71,7 +72,7 @@ fun TimeAdjusterBlock(
                     )
                     Text(
                         text = timeString,
-                        color = Color.Black,
+                        color = TascadeTheme.colors.onSurface,
                         style = TextStyle(
                             fontSize = 24.sp,
                             fontFamily = BebasNeue,

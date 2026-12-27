@@ -11,6 +11,7 @@ import android.widget.RemoteViews
 import com.example.tascade.MainActivity
 import com.example.tascade.R
 import com.example.tascade.data.TimerDataStore
+import com.example.tascade.data.UiPreferences
 import com.example.tascade.data.TodoDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +59,17 @@ class TascadeWidgetProvider : AppWidgetProvider() {
             val line = timerLine(timer, now) { clock.format(Date(it)) }
             val running = line.contains("ends")
 
+            val mode = UiPreferences(context).themeMode.first()
+            val palette = widgetPalette(mode, isSystemDark(context))
             val views = RemoteViews(context.packageName, R.layout.widget_tascade)
+            views.setInt(R.id.widget_root, "setBackgroundResource", palette.backgroundRes)
+            views.setInt(R.id.widget_toggle, "setBackgroundResource", palette.buttonRes)
+            views.setInt(R.id.widget_reset, "setBackgroundResource", palette.buttonRes)
+            views.setTextColor(R.id.widget_title, palette.titleColor)
+            views.setTextColor(R.id.widget_toggle, palette.buttonTextColor)
+            views.setTextColor(R.id.widget_reset, palette.buttonTextColor)
+            views.setTextColor(R.id.widget_timer, palette.textColor)
+            views.setTextColor(R.id.widget_empty, palette.textColor)
             views.setTextViewText(R.id.widget_timer, line)
             views.setTextViewText(R.id.widget_toggle, if (running) "PAUSE" else "START")
             views.setOnClickPendingIntent(R.id.widget_toggle, command(context, if (running) ACTION_PAUSE else ACTION_START, 1))
@@ -72,6 +83,7 @@ class TascadeWidgetProvider : AppWidgetProvider() {
                 } else {
                     val overdue = task.isOverdue(now)
                     views.setViewVisibility(id, View.VISIBLE)
+                    views.setTextColor(id, palette.textColor)
                     views.setTextViewText(id, (if (overdue) "! " else "• ") + task.title)
                 }
             }

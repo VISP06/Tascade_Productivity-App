@@ -56,6 +56,7 @@ import com.example.tascade.ui.todo.components.TodoFAB
 import com.example.tascade.ui.todo.components.VoiceTaskButton
 import com.example.tascade.ui.todo.components.TodoTopBar
 import com.example.tascade.util.halftoneBackground
+import com.example.tascade.ui.theme.TascadeTheme
 
 @Composable
 fun TodoScreen(
@@ -123,7 +124,7 @@ fun TodoScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFFFACC15))
+                .background(TascadeTheme.colors.background)
                 .halftoneBackground()
                 .padding(innerPadding),
             contentAlignment = Alignment.Center
@@ -202,7 +203,7 @@ fun TodoList(
                     enableDismissFromStartToEnd = false,
                     backgroundContent = {
                         val color = when (dismissState.dismissDirection) {
-                            SwipeToDismissBoxValue.EndToStart -> Color(0xFFF2C300).copy(alpha = 0.8f)
+                            SwipeToDismissBoxValue.EndToStart -> TascadeTheme.colors.highlight.copy(alpha = 0.8f)
                             else -> Color.Transparent
                         }
                         Box(
@@ -215,7 +216,7 @@ fun TodoList(
                             Icon(
                                 imageVector = Icons.Default.Delete,
                                 contentDescription = "Delete",
-                                tint = Color.Black
+                                tint = TascadeTheme.colors.onSurface
                             )
                         }
                     },

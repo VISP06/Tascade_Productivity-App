@@ -67,6 +67,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.example.tascade.ui.theme.BebasNeue
 import com.example.tascade.util.halftoneBackground
+import com.example.tascade.ui.theme.TascadeTheme
 
 @Composable
 fun NoteEditScreen(
@@ -164,8 +165,8 @@ fun NoteEditScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(140.dp)
-                    .background(Color(0xFF1A237E)) // Deep Blue
-                    .border(width = 3.dp, color = Color.Black)
+                    .background(TascadeTheme.colors.primary) // Deep Blue
+                    .border(width = 3.dp, color = TascadeTheme.colors.border)
                     .padding(start = 16.dp, top = 40.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -182,7 +183,7 @@ fun NoteEditScreen(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .background(Color.Black)
+                            .background(TascadeTheme.colors.border)
                             .clickable(
                                 onClick = {
                                     sounds.play(Sound.PAGE_TURN)
@@ -195,22 +196,22 @@ fun NoteEditScreen(
                         Box(
                             modifier = Modifier
                                 .offset(x = backOffset, y = backOffset)
-                                .background(Color.White)
-                                .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                                .background(TascadeTheme.colors.surface)
+                                .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                                 .fillMaxSize(),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ArrowBack,
                                 contentDescription = "Back",
-                                tint = Color.Black
+                                tint = TascadeTheme.colors.onSurface
                             )
                         }
                     }
 
                     Text(
                         text = if (note == null) "NEW NOTE" else "EDIT NOTE",
-                        color = Color.White,
+                        color = TascadeTheme.colors.onPrimary,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 5.sp,
                         fontSize = 44.sp,
@@ -223,7 +224,7 @@ fun NoteEditScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFFFACC15)) // Vibrant yellow background
+                .background(TascadeTheme.colors.background) // Vibrant yellow background
                 .halftoneBackground()
                 .padding(innerPadding)
                 .padding(16.dp)
@@ -245,7 +246,7 @@ fun NoteEditScreen(
                 Column {
                     Text(
                         text = "Folder",
-                        color = Color.Black,
+                        color = TascadeTheme.colors.onSurface,
                         fontSize = 18.sp,
                         fontFamily = BebasNeue,
                         fontWeight = FontWeight.Bold,
@@ -264,7 +265,7 @@ fun NoteEditScreen(
 
                 // Tags (many per note, created inline)
                 Column {
-                    Text(text = "Tags", color = Color.Black, fontSize = 18.sp, fontFamily = BebasNeue, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
+                    Text(text = "Tags", color = TascadeTheme.colors.onSurface, fontSize = 18.sp, fontFamily = BebasNeue, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
                     Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         tags.forEach { tag ->
                             val on = tag.id in selectedTagIds
@@ -282,7 +283,7 @@ fun NoteEditScreen(
                     ) {
                         Text(
                             text = if (listening) "Content - listening..." else "Content",
-                            color = Color.Black,
+                            color = TascadeTheme.colors.onSurface,
                             fontSize = 18.sp,
                             fontFamily = BebasNeue,
                             fontWeight = FontWeight.Bold,
@@ -292,33 +293,33 @@ fun NoteEditScreen(
                             label = if (listening) "STOP" else "MIC",
                             selected = listening,
                             onClick = { sounds.play(Sound.BUTTON_PRESS); onMicClick() },
-                            selectedColor = Color(0xFFEF4444)
+                            selectedColor = TascadeTheme.colors.danger
                         )
                     }
                     if (partial.isNotEmpty()) {
-                        Text(text = partial, color = Color(0xFF1A237E), fontSize = 14.sp, maxLines = 2, modifier = Modifier.padding(bottom = 4.dp))
+                        Text(text = partial, color = TascadeTheme.colors.accent, fontSize = 14.sp, maxLines = 2, modifier = Modifier.padding(bottom = 4.dp))
                     }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .background(Color.Black)
+                            .background(TascadeTheme.colors.border)
                     ) {
                         TextField(
                             value = content,
                             onValueChange = { content = it },
-                            placeholder = { Text("Write your thoughts here...", color = Color.Gray, fontSize = 16.sp) },
+                            placeholder = { Text("Write your thoughts here...", color = TascadeTheme.colors.muted, fontSize = 16.sp) },
                             colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color.White,
-                                unfocusedContainerColor = Color.White,
+                                focusedContainerColor = TascadeTheme.colors.surface,
+                                unfocusedContainerColor = TascadeTheme.colors.surface,
                                 focusedIndicatorColor = Color.Transparent,
                                 unfocusedIndicatorColor = Color.Transparent,
-                                focusedTextColor = Color.Black,
-                                unfocusedTextColor = Color.Black
+                                focusedTextColor = TascadeTheme.colors.onSurface,
+                                unfocusedTextColor = TascadeTheme.colors.onSurface
                             ),
                             modifier = Modifier
                                 .offset(x = (-4).dp, y = (-4).dp)
-                                .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                                .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                                 .fillMaxSize()
                         )
                     }
@@ -334,7 +335,7 @@ fun NoteEditScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color.Black)
+                        .background(TascadeTheme.colors.border)
                         .clickable(
                             onClick = {
                                 if (title.isNotBlank() || content.isNotBlank()) {
@@ -350,15 +351,15 @@ fun NoteEditScreen(
                     Box(
                         modifier = Modifier
                             .offset(x = saveOffset, y = saveOffset)
-                            .background(Color(0xFF1A237E)) // Deep Blue
-                            .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                            .background(TascadeTheme.colors.primary) // Deep Blue
+                            .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                             .fillMaxWidth()
                             .padding(vertical = 16.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = "SAVE",
-                            color = Color.White,
+                            color = TascadeTheme.colors.onPrimary,
                             fontSize = 24.sp,
                             fontFamily = BebasNeue,
                             fontWeight = FontWeight.Bold
@@ -382,7 +383,7 @@ fun NeoBrutalistTextField(
     Column(modifier = modifier) {
         Text(
             text = label,
-            color = Color.Black,
+            color = TascadeTheme.colors.onSurface,
             fontSize = 18.sp,
             fontFamily = BebasNeue,
             fontWeight = FontWeight.Bold,
@@ -391,24 +392,24 @@ fun NeoBrutalistTextField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.Black)
+                .background(TascadeTheme.colors.border)
         ) {
             TextField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = singleLine,
-                placeholder = { Text(placeholder, color = Color.Gray, fontSize = 16.sp) },
+                placeholder = { Text(placeholder, color = TascadeTheme.colors.muted, fontSize = 16.sp) },
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
+                    focusedContainerColor = TascadeTheme.colors.surface,
+                    unfocusedContainerColor = TascadeTheme.colors.surface,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
-                    focusedTextColor = Color.Black,
-                    unfocusedTextColor = Color.Black
+                    focusedTextColor = TascadeTheme.colors.onSurface,
+                    unfocusedTextColor = TascadeTheme.colors.onSurface
                 ),
                 modifier = Modifier
                     .offset(x = (-4).dp, y = (-4).dp)
-                    .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                    .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                     .fillMaxWidth()
             )
         }

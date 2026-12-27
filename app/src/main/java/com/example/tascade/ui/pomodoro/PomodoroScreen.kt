@@ -65,6 +65,7 @@ import com.example.tascade.ui.pomodoro.components.TimeAdjusterBlock
 import com.example.tascade.ui.todo.components.TodoTopBar
 import com.example.tascade.util.formatTimeString
 import com.example.tascade.util.halftoneBackground
+import com.example.tascade.ui.theme.TascadeTheme
 
 @Composable
 fun PomodoroScreen(
@@ -159,7 +160,7 @@ fun PomodoroScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .background(Color(0xFFFACC15))
+                    .background(TascadeTheme.colors.background)
                     .halftoneBackground(),
                 contentAlignment = Alignment.Center
             ) {

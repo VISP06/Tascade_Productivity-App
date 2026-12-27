@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.tascade.model.Recurrence
+import com.example.tascade.ui.theme.TascadeTheme
 
 @Composable
 fun TodoFAB(modifier: Modifier = Modifier, onAddClicked:(titleInput:String, deadline: Long?, recurrence: Recurrence)->Unit) {
@@ -55,7 +56,7 @@ fun TodoFAB(modifier: Modifier = Modifier, onAddClicked:(titleInput:String, dead
     Box(
         modifier
             .clip(CircleShape)
-            .background(Color.Black)
+            .background(TascadeTheme.colors.border)
             .offset(x = scale, y = scale)
     ) {
         LargeFloatingActionButton(
@@ -64,17 +65,17 @@ fun TodoFAB(modifier: Modifier = Modifier, onAddClicked:(titleInput:String, dead
                 sounds.play(Sound.BUTTON_PRESS)
             },
             shape = CircleShape,
-            containerColor = Color(0xFF1A237E),
+            containerColor = TascadeTheme.colors.primary,
             interactionSource = interactionSource,
             modifier = Modifier
-                .border(3.dp, Color.Black, shape = CircleShape)
+                .border(3.dp, TascadeTheme.colors.border, shape = CircleShape)
         ) {
             Icon(
                 Icons.Filled.Add,
                 "Floating action button.",
                 modifier = Modifier
                     .size(50.dp),
-                tint = Color.White
+                tint = TascadeTheme.colors.onPrimary
             )
         }
     }

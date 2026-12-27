@@ -45,6 +45,7 @@ import com.example.tascade.model.NoteVersion
 import com.example.tascade.ui.components.ConfirmDialog
 import com.example.tascade.ui.theme.BebasNeue
 import com.example.tascade.util.halftoneBackground
+import com.example.tascade.ui.theme.TascadeTheme
 
 internal fun formatWhen(millis: Long): String =
     DateUtils.formatDateTime(
@@ -89,25 +90,25 @@ fun NoteHistoryScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(140.dp)
-                    .background(Color(0xFF1A237E))
-                    .border(width = 3.dp, color = Color.Black)
+                    .background(TascadeTheme.colors.primary)
+                    .border(width = 3.dp, color = TascadeTheme.colors.border)
                     .padding(start = 16.dp, top = 40.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Box(modifier = Modifier.size(48.dp).background(Color.Black).clickable(onClick = onNavigateUp)) {
+                    Box(modifier = Modifier.size(48.dp).background(TascadeTheme.colors.border).clickable(onClick = onNavigateUp)) {
                         Box(
                             modifier = Modifier
                                 .offset(x = (-3).dp, y = (-3).dp)
-                                .background(Color.White)
-                                .border(2.dp, Color.Black, RectangleShape)
+                                .background(TascadeTheme.colors.surface)
+                                .border(2.dp, TascadeTheme.colors.border, RectangleShape)
                                 .fillMaxSize(),
                             contentAlignment = Alignment.Center
-                        ) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.Black) }
+                        ) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = TascadeTheme.colors.onSurface) }
                     }
                     Text(
                         text = "HISTORY",
-                        color = Color.White,
+                        color = TascadeTheme.colors.onPrimary,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 5.sp,
                         fontSize = 44.sp,
@@ -120,7 +121,7 @@ fun NoteHistoryScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFFFACC15))
+                .background(TascadeTheme.colors.background)
                 .halftoneBackground()
                 .padding(innerPadding)
         ) {
@@ -134,8 +135,8 @@ fun NoteHistoryScreen(
             } else if (versions.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     BrutalCard(Modifier.padding(24.dp)) {
-                        Text("NO EARLIER VERSIONS YET", fontFamily = BebasNeue, fontSize = 24.sp, color = Color.Black)
-                        Text("EDIT AND SAVE \"$noteTitle\" TO START ITS HISTORY", color = Color.DarkGray, fontSize = 13.sp)
+                        Text("NO EARLIER VERSIONS YET", fontFamily = BebasNeue, fontSize = 24.sp, color = TascadeTheme.colors.onSurface)
+                        Text("EDIT AND SAVE \"$noteTitle\" TO START ITS HISTORY", color = TascadeTheme.colors.muted, fontSize = 13.sp)
                     }
                 }
             } else {
@@ -146,13 +147,13 @@ fun NoteHistoryScreen(
                 ) {
                     items(versions, key = { it.id }) { v ->
                         BrutalCard(Modifier.clickable { selectedId = v.id }) {
-                            Text("EDITED ${formatWhen(v.timestamp)}", color = Color.Gray, fontSize = 12.sp)
+                            Text("EDITED ${formatWhen(v.timestamp)}", color = TascadeTheme.colors.muted, fontSize = 12.sp)
                             Text(
                                 v.title.ifEmpty { "Untitled" },
-                                color = Color(0xFF1A237E), fontFamily = BebasNeue, fontSize = 24.sp, fontWeight = FontWeight.Bold,
+                                color = TascadeTheme.colors.accent, fontFamily = BebasNeue, fontSize = 24.sp, fontWeight = FontWeight.Bold,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis
                             )
-                            Text(v.content.ifEmpty { "No content" }, color = Color.Black, fontSize = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                            Text(v.content.ifEmpty { "No content" }, color = TascadeTheme.colors.onSurface, fontSize = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -166,27 +167,27 @@ private fun VersionDetail(version: NoteVersion, onClose: () -> Unit, onRestore: 
     Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             BrutalCard {
-                Text("EDITED ${formatWhen(version.timestamp)}", color = Color.Gray, fontSize = 12.sp)
-                Text(version.title.ifEmpty { "Untitled" }, color = Color(0xFF1A237E), fontFamily = BebasNeue, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+                Text("EDITED ${formatWhen(version.timestamp)}", color = TascadeTheme.colors.muted, fontSize = 12.sp)
+                Text(version.title.ifEmpty { "Untitled" }, color = TascadeTheme.colors.accent, fontFamily = BebasNeue, fontSize = 32.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Text(version.content.ifEmpty { "No content" }, color = Color.Black, fontSize = 16.sp, lineHeight = 24.sp)
+                Text(version.content.ifEmpty { "No content" }, color = TascadeTheme.colors.onSurface, fontSize = 16.sp, lineHeight = 24.sp)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            BrutalButton("BACK", Color.White, Color.Black, Modifier.weight(1f), onClose)
-            BrutalButton("RESTORE", Color(0xFF1A237E), Color.White, Modifier.weight(1f), onRestore)
+            BrutalButton("BACK", TascadeTheme.colors.surface, TascadeTheme.colors.onSurface, Modifier.weight(1f), onClose)
+            BrutalButton("RESTORE", TascadeTheme.colors.primary, TascadeTheme.colors.onPrimary, Modifier.weight(1f), onRestore)
         }
     }
 }
 
 @Composable
 internal fun BrutalCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier = modifier.fillMaxWidth().background(Color.Black)) {
+    Box(modifier = modifier.fillMaxWidth().background(TascadeTheme.colors.border)) {
         Column(
             modifier = Modifier
                 .offset(x = (-4).dp, y = (-4).dp)
-                .background(Color.White)
-                .border(2.dp, Color.Black, RectangleShape)
+                .background(TascadeTheme.colors.surface)
+                .border(2.dp, TascadeTheme.colors.border, RectangleShape)
                 .fillMaxWidth()
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -196,12 +197,12 @@ internal fun BrutalCard(modifier: Modifier = Modifier, content: @Composable () -
 
 @Composable
 internal fun BrutalButton(label: String, container: Color, text: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(modifier = modifier.background(Color.Black).clickable(onClick = onClick)) {
+    Box(modifier = modifier.background(TascadeTheme.colors.border).clickable(onClick = onClick)) {
         Box(
             modifier = Modifier
                 .offset(x = (-4).dp, y = (-4).dp)
                 .background(container)
-                .border(2.dp, Color.Black, RectangleShape)
+                .border(2.dp, TascadeTheme.colors.border, RectangleShape)
                 .fillMaxWidth()
                 .padding(vertical = 14.dp),
             contentAlignment = Alignment.Center

@@ -2,6 +2,7 @@ package com.example.tascade.navigation
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -55,6 +56,9 @@ fun TascadeNavGraph(
     val notesDatabase = remember { NoteDatabase.getDatabase(context) }
     val notesRepository = remember { OfflineNoteRepository(notesDatabase.noteDao()) }
     val notesViewModel: NotesViewModel = viewModel(factory = NotesViewModelFactory(notesRepository))
+    val uiPreferences = remember { com.example.tascade.data.UiPreferences(context) }
+    val themeMode = com.example.tascade.ui.theme.LocalThemeMode.current
+    val themeScope = androidx.compose.runtime.rememberCoroutineScope()
     val historyViewModel: NoteHistoryViewModel = viewModel(factory = NoteHistoryViewModelFactory(notesRepository))
     val todoRepository = remember { OfflineTodoRepository(TodoDatabase.getDatabase(context).todoDao()) }
     val todoViewModel: TodoViewModel = viewModel(factory = TodoViewModelFactory(todoRepository, AndroidTaskReminders(context)))
@@ -87,7 +91,14 @@ fun TascadeNavGraph(
                 globalPadding = innerPadding,
                 profileViewModel = profileViewModel,
                 historyViewModel = historyViewModel,
-                onOpenNoteHistory = { navController.navigate("history_note_route/$it") }
+                onOpenNoteHistory = { navController.navigate("history_note_route/$it") },
+                themeMode = themeMode,
+                onThemeModeChange = { mode ->
+                    themeScope.launch {
+                        uiPreferences.setThemeMode(mode)
+                        com.example.tascade.widget.TascadeWidgetProvider.refresh(context)
+                    }
+                }
             )
         }
         composable(route = NOTES){

@@ -1,4 +1,4 @@
-﻿package com.example.tascade.ui.notes
+package com.example.tascade.ui.notes
 
 import com.example.tascade.sound.Sound
 import com.example.tascade.sound.SoundManager
@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import com.example.tascade.model.Note
 import com.example.tascade.ui.theme.BebasNeue
 import com.example.tascade.util.halftoneBackground
+import com.example.tascade.ui.theme.TascadeTheme
 
 @Composable
 fun NotesListScreen(
@@ -132,7 +133,7 @@ fun NotesListScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFFFACC15)) // Vibrant yellow
+                .background(TascadeTheme.colors.background) // Vibrant yellow
                 .halftoneBackground()
                 .padding(innerPadding)
         ) {
@@ -145,13 +146,13 @@ fun NotesListScreen(
                     Box(
                         modifier = Modifier
                             .padding(16.dp)
-                            .background(Color.Black)
+                            .background(TascadeTheme.colors.border)
                     ) {
                         Box(
                             modifier = Modifier
                                 .offset(x = (-4).dp, y = (-4).dp)
-                                .background(Color.White)
-                                .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                                .background(TascadeTheme.colors.surface)
+                                .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                                 .padding(24.dp)
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -159,12 +160,12 @@ fun NotesListScreen(
                                     imageVector = Icons.Default.Star,
                                     contentDescription = null,
                                     modifier = Modifier.size(48.dp),
-                                    tint = Color(0xFF1A237E) // Deep Blue
+                                    tint = TascadeTheme.colors.accent // Deep Blue
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Text(
                                     text = "NO NOTES YET",
-                                    color = Color.Black,
+                                    color = TascadeTheme.colors.onSurface,
                                     fontSize = 24.sp,
                                     fontFamily = BebasNeue,
                                     fontWeight = FontWeight.Bold
@@ -172,7 +173,7 @@ fun NotesListScreen(
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
                                     text = "TAP THE FAB TO CREATE A NEW ONE!",
-                                    color = Color.Gray,
+                                    color = TascadeTheme.colors.muted,
                                     fontSize = 14.sp
                                 )
                             }
@@ -225,13 +226,13 @@ fun NotesTopBar(modifier: Modifier = Modifier, title: String) {
         modifier = Modifier
             .fillMaxWidth()
             .height(140.dp)
-            .background(Color(0xFF1A237E)) // Deep Blue
-            .border(width = 3.dp, color = Color.Black)
+            .background(TascadeTheme.colors.primary) // Deep Blue
+            .border(width = 3.dp, color = TascadeTheme.colors.border)
             .padding(start = 36.dp, top = 40.dp)
     ) {
         Text(
             text = title,
-            color = Color.White,
+            color = TascadeTheme.colors.onPrimary,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 5.sp,
             fontSize = 64.sp,
@@ -255,7 +256,7 @@ fun NotesFAB(
 
     Box(
         modifier = modifier
-            .background(Color.Black)
+            .background(TascadeTheme.colors.border)
             .padding(start = 4.dp, top = 4.dp)
             .clickable(
                 onClick = onClick,
@@ -266,15 +267,15 @@ fun NotesFAB(
         Box(
             modifier = Modifier
                 .offset(x = offsetAnimation, y = offsetAnimation)
-                .background(Color(0xFF1A237E))
-                .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                .background(TascadeTheme.colors.primary)
+                .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                 .padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = "Create Note",
-                tint = Color.White,
+                tint = TascadeTheme.colors.onPrimary,
                 modifier = Modifier.size(28.dp)
             )
         }
@@ -299,7 +300,7 @@ fun NoteCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color.Black)
+            .background(TascadeTheme.colors.border)
             .clickable(
                 onClick = onClick,
                 interactionSource = interactionSource,
@@ -309,8 +310,8 @@ fun NoteCard(
         Box(
             modifier = Modifier
                 .offset(x = offsetAnimation, y = offsetAnimation)
-                .background(Color.White)
-                .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                .background(TascadeTheme.colors.surface)
+                .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
@@ -319,7 +320,7 @@ fun NoteCard(
             ) {
                 Text(
                     text = note.title.ifEmpty { "Untitled" },
-                    color = Color(0xFF1A237E), // Deep Blue
+                    color = TascadeTheme.colors.accent, // Deep Blue
                     fontSize = 24.sp,
                     fontFamily = BebasNeue,
                     fontWeight = FontWeight.Bold,
@@ -332,16 +333,16 @@ fun NoteCard(
                 }
                 Text(
                     text = dateStr,
-                    color = Color.Gray,
+                    color = TascadeTheme.colors.muted,
                     fontSize = 12.sp
                 )
                 if (tags.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(text = tags.joinToString("  ") { "#${it.name.uppercase()}" }, color = Color(0xFF1A237E), fontSize = 16.sp, fontFamily = BebasNeue, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(text = tags.joinToString("  ") { "#${it.name.uppercase()}" }, color = TascadeTheme.colors.accent, fontSize = 16.sp, fontFamily = BebasNeue, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 if (folderName != null) {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(text = "FOLDER: $folderName", color = Color(0xFF1A237E), fontSize = 16.sp, fontFamily = BebasNeue, fontWeight = FontWeight.Bold)
+                    Text(text = "FOLDER: $folderName", color = TascadeTheme.colors.accent, fontSize = 16.sp, fontFamily = BebasNeue, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -363,13 +364,13 @@ fun SwipeToDeleteBox(onDelete: () -> Unit, content: @Composable () -> Unit) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xFFEF4444))
-                    .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                    .background(TascadeTheme.colors.danger)
+                    .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
                     .padding(horizontal = 24.dp),
                 contentAlignment = if (state.dismissDirection == SwipeToDismissBoxValue.StartToEnd)
                     Alignment.CenterStart else Alignment.CenterEnd
             ) {
-                Icon(Icons.Default.Delete, contentDescription = "Delete note", tint = Color.White, modifier = Modifier.size(32.dp))
+                Icon(Icons.Default.Delete, contentDescription = "Delete note", tint = TascadeTheme.colors.onPrimary, modifier = Modifier.size(32.dp))
             }
         },
         content = { content() }
@@ -388,8 +389,8 @@ fun FolderFilterBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFFFACC15))
-            .border(width = 2.dp, color = Color.Black)
+            .background(TascadeTheme.colors.background)
+            .border(width = 2.dp, color = TascadeTheme.colors.border)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -407,7 +408,7 @@ fun FolderFilterBar(
         if (filter is FolderFilter.InFolder) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 NeoChip("RENAME", false, onRename)
-                NeoChip("DELETE FOLDER", false, onDelete, selectedColor = Color(0xFFEF4444))
+                NeoChip("DELETE FOLDER", false, onDelete, selectedColor = TascadeTheme.colors.danger)
             }
         }
     }
@@ -419,8 +420,8 @@ fun TagFilterBar(tags: List<Tag>, selectedTagId: Int?, onSelect: (Int?) -> Unit)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFFFACC15))
-            .border(width = 2.dp, color = Color.Black)
+            .background(TascadeTheme.colors.background)
+            .border(width = 2.dp, color = TascadeTheme.colors.border)
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)

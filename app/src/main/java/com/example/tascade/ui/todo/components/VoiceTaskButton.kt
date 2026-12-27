@@ -38,6 +38,7 @@ import com.example.tascade.speech.AndroidSpeechToText
 import com.example.tascade.speech.SpeechEvent
 import com.example.tascade.speech.SpeechToText
 import com.example.tascade.ui.notes.speechErrorMessage
+import com.example.tascade.ui.theme.TascadeTheme
 
 /**
  * Mic button for voice to tasks. Recognised text is never saved directly: it opens the task dialog
@@ -97,7 +98,7 @@ fun VoiceTaskButton(
     Box(
         modifier
             .clip(CircleShape)
-            .background(Color.Black)
+            .background(TascadeTheme.colors.border)
             .offset(x = offset, y = offset)
     ) {
         FloatingActionButton(
@@ -110,15 +111,15 @@ fun VoiceTaskButton(
                 }
             },
             shape = CircleShape,
-            containerColor = if (listening) Color(0xFFEF4444) else Color.White,
+            containerColor = if (listening) TascadeTheme.colors.danger else TascadeTheme.colors.surface,
             interactionSource = interactionSource,
-            modifier = Modifier.border(3.dp, Color.Black, CircleShape)
+            modifier = Modifier.border(3.dp, TascadeTheme.colors.border, CircleShape)
         ) {
             Icon(
                 imageVector = if (listening) Icons.Filled.Stop else Icons.Filled.Mic,
                 contentDescription = if (listening) "Stop listening" else "Add task by voice",
                 modifier = Modifier.size(28.dp),
-                tint = if (listening) Color.White else Color.Black
+                tint = if (listening) TascadeTheme.colors.onPrimary else TascadeTheme.colors.onSurface
             )
         }
     }

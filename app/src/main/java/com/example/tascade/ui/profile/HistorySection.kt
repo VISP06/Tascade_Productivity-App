@@ -26,6 +26,7 @@ import com.example.tascade.ui.notes.BrutalButton
 import com.example.tascade.ui.notes.BrutalCard
 import com.example.tascade.ui.notes.formatWhen
 import com.example.tascade.ui.theme.BebasNeue
+import com.example.tascade.ui.theme.TascadeTheme
 
 /** Profile section: notes with saved versions, and deleted notes that can still be recovered. */
 @Composable
@@ -40,20 +41,20 @@ fun HistorySection(
     val now = System.currentTimeMillis()
 
     BrutalCard(modifier) {
-        Text("HISTORY AND RECENTLY DELETED", color = Color.Black, fontFamily = BebasNeue, fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Text("HISTORY AND RECENTLY DELETED", color = TascadeTheme.colors.onSurface, fontFamily = BebasNeue, fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
 
-        Text("RECENTLY DELETED (KEPT 30 DAYS)", color = Color(0xFF1A237E), fontFamily = BebasNeue, fontSize = 18.sp, modifier = Modifier.padding(top = 8.dp))
+        Text("RECENTLY DELETED (KEPT 30 DAYS)", color = TascadeTheme.colors.accent, fontFamily = BebasNeue, fontSize = 18.sp, modifier = Modifier.padding(top = 8.dp))
         if (deleted.isEmpty()) {
-            Text("NOTHING DELETED", color = Color.Gray, fontSize = 13.sp)
+            Text("NOTHING DELETED", color = TascadeTheme.colors.muted, fontSize = 13.sp)
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 deleted.forEach { note ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1f)) {
-                            Text(note.title.ifEmpty { "Untitled" }, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${daysLeftToRecover(note.deletedAt, now)} DAYS LEFT", color = Color.Gray, fontSize = 12.sp)
+                            Text(note.title.ifEmpty { "Untitled" }, color = TascadeTheme.colors.onSurface, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${daysLeftToRecover(note.deletedAt, now)} DAYS LEFT", color = TascadeTheme.colors.muted, fontSize = 12.sp)
                         }
-                        BrutalButton("RESTORE", Color(0xFF1A237E), Color.White, Modifier.width(110.dp)) {
+                        BrutalButton("RESTORE", TascadeTheme.colors.primary, TascadeTheme.colors.onPrimary, Modifier.width(110.dp)) {
                             viewModel.restoreDeleted(note.noteId) { ok ->
                                 Toast.makeText(context, if (ok) "NOTE RESTORED" else "COULD NOT RESTORE", Toast.LENGTH_SHORT).show()
                             }
@@ -63,9 +64,9 @@ fun HistorySection(
             }
         }
 
-        Text("NOTES WITH HISTORY", color = Color(0xFF1A237E), fontFamily = BebasNeue, fontSize = 18.sp, modifier = Modifier.padding(top = 12.dp))
+        Text("NOTES WITH HISTORY", color = TascadeTheme.colors.accent, fontFamily = BebasNeue, fontSize = 18.sp, modifier = Modifier.padding(top = 12.dp))
         if (rows.isEmpty()) {
-            Text("NO SAVED VERSIONS YET", color = Color.Gray, fontSize = 13.sp)
+            Text("NO SAVED VERSIONS YET", color = TascadeTheme.colors.muted, fontSize = 13.sp)
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 rows.forEach { row ->
@@ -75,10 +76,10 @@ fun HistorySection(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(row.title.ifEmpty { "Untitled" }, color = Color.Black, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("LAST CHANGE ${formatWhen(row.lastSavedAt)}", color = Color.Gray, fontSize = 12.sp)
+                            Text(row.title.ifEmpty { "Untitled" }, color = TascadeTheme.colors.onSurface, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("LAST CHANGE ${formatWhen(row.lastSavedAt)}", color = TascadeTheme.colors.muted, fontSize = 12.sp)
                         }
-                        Text("${row.versionCount} ›", color = Color.Black, fontFamily = BebasNeue, fontSize = 22.sp)
+                        Text("${row.versionCount} ›", color = TascadeTheme.colors.onSurface, fontFamily = BebasNeue, fontSize = 22.sp)
                     }
                 }
             }

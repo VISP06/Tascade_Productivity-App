@@ -30,6 +30,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.example.tascade.ui.theme.TascadeTheme
 
 /** A hold must last this long before it starts repeating. A shorter press is a single tap. */
 internal const val HOLD_REPEAT_DELAY_MS = 400L
@@ -63,15 +64,15 @@ private fun AdjusterButton(
         modifier = modifier
             .height(40.dp)
             .aspectRatio(1f)
-            .background(color = Color.Black)
+            .background(color = TascadeTheme.colors.border)
             .fillMaxWidth(0.9f)
     ) {
         Box(
             modifier
                 .height(40.dp)
                 .offset(x = pressAnimationScale, y = pressAnimationScale)
-                .background(color = Color.White)
-                .border(color = Color.Black, shape = RectangleShape, width = 2.dp)
+                .background(color = TascadeTheme.colors.surface)
+                .border(color = TascadeTheme.colors.border, shape = RectangleShape, width = 2.dp)
                 .fillMaxWidth()
                 .pointerInput(Unit) {
                     detectTapGestures(
@@ -100,7 +101,7 @@ private fun AdjusterButton(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(25.dp),
-                tint = Color.Black
+                tint = TascadeTheme.colors.onSurface
             )
         }
     }
