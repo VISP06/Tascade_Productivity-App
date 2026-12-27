@@ -1,4 +1,4 @@
-package com.example.tascade.ui.notes
+﻿package com.example.tascade.ui.notes
 
 import com.example.tascade.sound.Sound
 import com.example.tascade.sound.SoundManager
@@ -29,6 +29,27 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.example.tascade.ui.components.NeoSnackbarHost
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.example.tascade.FolderFilter
+import com.example.tascade.model.Folder
+import com.example.tascade.model.Tag
+import com.example.tascade.ui.components.ConfirmDialog
+import com.example.tascade.ui.components.NameInputDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,14 +71,44 @@ fun NotesListScreen(
     notes: List<Note>,
     onNoteClick: (Note) -> Unit,
     onAddNoteClick: () -> Unit,
+    folders: List<Folder>,
+    folderFilter: FolderFilter,
+    onFilterChange: (FolderFilter) -> Unit,
+    onAddFolder: (String) -> Unit,
+    onRenameFolder: (Int, String) -> Unit,
+    onDeleteFolder: (Int) -> Unit,
+    tags: List<Tag>,
+    tagFilter: Int?,
+    onTagFilterChange: (Int?) -> Unit,
+    noteTags: Map<Int, List<Tag>>,
+    onDeleteNote: (Note) -> Unit,
+    onUndoDelete: (Note) -> Unit,
     globalPadding: PaddingValues
 ) {
     val context = LocalContext.current
     val sounds = remember { SoundManager.get(context) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var showCreateFolder by rememberSaveable { mutableStateOf(false) }
+    var showRenameFolder by rememberSaveable { mutableStateOf(false) }
+    var showDeleteFolder by rememberSaveable { mutableStateOf(false) }
+    val selectedFolder = (folderFilter as? FolderFilter.InFolder)?.let { f -> folders.find { it.id == f.id } }
 
     Scaffold(
+        snackbarHost = { NeoSnackbarHost(snackbarHostState, Modifier.padding(globalPadding)) },
         topBar = {
-            NotesTopBar(title = "NOTES")
+            Column {
+                NotesTopBar(title = "NOTES")
+                FolderFilterBar(
+                    folders = folders,
+                    filter = folderFilter,
+                    onFilterChange = { sounds.play(Sound.BUTTON_PRESS); onFilterChange(it) },
+                    onNewFolder = { sounds.play(Sound.BUTTON_PRESS); showCreateFolder = true },
+                    onRename = { showRenameFolder = true },
+                    onDelete = { showDeleteFolder = true }
+                )
+                TagFilterBar(tags = tags, selectedTagId = tagFilter, onSelect = { sounds.play(Sound.BUTTON_PRESS); onTagFilterChange(it) })
+            }
         },
         floatingActionButton = {
             NotesFAB(
@@ -69,6 +120,15 @@ fun NotesListScreen(
             )
         }
     ) { innerPadding ->
+        if (showCreateFolder) {
+            NameInputDialog(title = "NEW FOLDER", confirmLabel = "Create", onConfirm = { onAddFolder(it); showCreateFolder = false }, onDismiss = { showCreateFolder = false })
+        }
+        if (showRenameFolder && selectedFolder != null) {
+            NameInputDialog(title = "RENAME FOLDER", initial = selectedFolder.name, confirmLabel = "Rename", onConfirm = { onRenameFolder(selectedFolder.id, it); showRenameFolder = false }, onDismiss = { showRenameFolder = false })
+        }
+        if (showDeleteFolder && selectedFolder != null) {
+            ConfirmDialog(title = "DELETE FOLDER", message = "Delete folder '${selectedFolder.name}'? Its notes are kept and become unfiled.", confirmLabel = "Delete", onConfirm = { onDeleteFolder(selectedFolder.id); showDeleteFolder = false }, onDismiss = { showDeleteFolder = false })
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -127,13 +187,31 @@ fun NotesListScreen(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(notes, key = { it.id }) { note ->
-                        NoteCard(
-                            note = note,
-                            onClick = {
-                                sounds.play(Sound.PAGE_TURN)
-                                onNoteClick(note)
+                        SwipeToDeleteBox(
+                            onDelete = {
+                                sounds.play(Sound.HEAVY_CLICK)
+                                onDeleteNote(note)
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                scope.launch {
+                                    val result = snackbarHostState.showSnackbar(
+                                        message = "NOTE DELETED",
+                                        actionLabel = "UNDO",
+                                        duration = SnackbarDuration.Short
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) onUndoDelete(note)
+                                }
                             }
-                        )
+                        ) {
+                            NoteCard(
+                                note = note,
+                                tags = noteTags[note.id].orEmpty(),
+                                folderName = folders.find { it.id == note.folderId }?.name,
+                                onClick = {
+                                    sounds.play(Sound.PAGE_TURN)
+                                    onNoteClick(note)
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -206,6 +284,8 @@ fun NotesFAB(
 @Composable
 fun NoteCard(
     note: Note,
+    folderName: String? = null,
+    tags: List<Tag> = emptyList(),
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -255,7 +335,98 @@ fun NoteCard(
                     color = Color.Gray,
                     fontSize = 12.sp
                 )
+                if (tags.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(text = tags.joinToString("  ") { "#${it.name.uppercase()}" }, color = Color(0xFF1A237E), fontSize = 16.sp, fontFamily = BebasNeue, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                if (folderName != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(text = "FOLDER: $folderName", color = Color(0xFF1A237E), fontSize = 16.sp, fontFamily = BebasNeue, fontWeight = FontWeight.Bold)
+                }
             }
+        }
+    }
+}
+
+/** Swipe either way to delete. The red background carries a black border so it matches the cards. */
+@Composable
+fun SwipeToDeleteBox(onDelete: () -> Unit, content: @Composable () -> Unit) {
+    val state = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value != SwipeToDismissBoxValue.Settled) onDelete()
+            value != SwipeToDismissBoxValue.Settled
+        }
+    )
+    SwipeToDismissBox(
+        state = state,
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFFEF4444))
+                    .border(width = 2.dp, color = Color.Black, shape = RectangleShape)
+                    .padding(horizontal = 24.dp),
+                contentAlignment = if (state.dismissDirection == SwipeToDismissBoxValue.StartToEnd)
+                    Alignment.CenterStart else Alignment.CenterEnd
+            ) {
+                Icon(Icons.Default.Delete, contentDescription = "Delete note", tint = Color.White, modifier = Modifier.size(32.dp))
+            }
+        },
+        content = { content() }
+    )
+}
+/** Chips: ALL, UNFILED, one per folder, + FOLDER. A selected folder also shows RENAME and DELETE. */
+@Composable
+fun FolderFilterBar(
+    folders: List<Folder>,
+    filter: FolderFilter,
+    onFilterChange: (FolderFilter) -> Unit,
+    onNewFolder: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xFFFACC15))
+            .border(width = 2.dp, color = Color.Black)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            NeoChip("ALL", filter == FolderFilter.All, { onFilterChange(FolderFilter.All) })
+            NeoChip("UNFILED", filter == FolderFilter.Unfiled, { onFilterChange(FolderFilter.Unfiled) })
+            folders.forEach { f ->
+                NeoChip(f.name.uppercase(), (filter as? FolderFilter.InFolder)?.id == f.id, { onFilterChange(FolderFilter.InFolder(f.id)) })
+            }
+            NeoChip("+ FOLDER", false, onNewFolder)
+        }
+        if (filter is FolderFilter.InFolder) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                NeoChip("RENAME", false, onRename)
+                NeoChip("DELETE FOLDER", false, onDelete, selectedColor = Color(0xFFEF4444))
+            }
+        }
+    }
+}
+/** One-tag filter row. Tapping the selected tag clears the filter. Hidden while no tags exist. */
+@Composable
+fun TagFilterBar(tags: List<Tag>, selectedTagId: Int?, onSelect: (Int?) -> Unit) {
+    if (tags.isEmpty()) return
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xFFFACC15))
+            .border(width = 2.dp, color = Color.Black)
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        tags.forEach { tag ->
+            NeoChip("#" + tag.name.uppercase(), selectedTagId == tag.id, { onSelect(if (selectedTagId == tag.id) null else tag.id) })
         }
     }
 }

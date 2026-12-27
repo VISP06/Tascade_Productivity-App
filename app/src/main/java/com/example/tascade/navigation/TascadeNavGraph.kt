@@ -1,4 +1,4 @@
-package com.example.tascade.navigation
+﻿package com.example.tascade.navigation
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
@@ -79,15 +79,32 @@ fun TascadeNavGraph(
             ProfileScreen(globalPadding = innerPadding, profileViewModel = profileViewModel)
         }
         composable(route = NOTES){
-            val notes by notesViewModel.notes.collectAsState()
+            val notes by notesViewModel.visibleNotes.collectAsState()
+            val folders by notesViewModel.folders.collectAsState()
+            val folderFilter by notesViewModel.folderFilter.collectAsState()
+            val tags by notesViewModel.tags.collectAsState()
+            val tagFilter by notesViewModel.tagFilter.collectAsState()
+            val noteTags by notesViewModel.noteTags.collectAsState()
             NotesListScreen(
                 notes = notes,
+                folders = folders,
+                folderFilter = folderFilter,
+                onFilterChange = notesViewModel::setFolderFilter,
+                onAddFolder = notesViewModel::addFolder,
+                onRenameFolder = notesViewModel::renameFolder,
+                onDeleteFolder = notesViewModel::deleteFolder,
                 onNoteClick = { note ->
                     navController.navigate("detail_note_route?noteId=${note.id}")
                 },
                 onAddNoteClick = {
                     navController.navigate("edit_note_route")
                 },
+                tags = tags,
+                tagFilter = tagFilter,
+                onTagFilterChange = notesViewModel::setTagFilter,
+                noteTags = noteTags,
+                onDeleteNote = { notesViewModel.deleteNote(it) },
+                onUndoDelete = { notesViewModel.restoreNote(it) },
                 globalPadding = innerPadding
             )
         }
@@ -136,14 +153,22 @@ fun TascadeNavGraph(
             val notesList by notesViewModel.notes.collectAsState()
             val note = notesList.find { it.id == noteId }
 
+            val folders by notesViewModel.folders.collectAsState()
+            val tags by notesViewModel.tags.collectAsState()
+            val noteTags by notesViewModel.noteTags.collectAsState()
             NoteEditScreen(
                 note = note,
-                onSaveClick = { title, content ->
+                folders = folders,
+                tags = tags,
+                noteTagIds = noteTags[noteId].orEmpty().map { it.id },
+                onCreateTag = { name, onCreated -> notesViewModel.createTag(name, onCreated) },
+                onSaveClick = { title, content, folderId, tagIds ->
                     if (note == null) {
-                        notesViewModel.addNote(title, content)
+                        notesViewModel.addNote(title, content, folderId, tagIds.orEmpty())
                     } else {
                         notesViewModel.updateNote(
-                            note.copy(title = title, content = content, timestamp = System.currentTimeMillis())
+                            note.copy(title = title, content = content, timestamp = System.currentTimeMillis(), folderId = folderId),
+                            tagIds
                         )
                     }
                 },

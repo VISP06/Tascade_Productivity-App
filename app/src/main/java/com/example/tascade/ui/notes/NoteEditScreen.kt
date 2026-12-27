@@ -1,4 +1,4 @@
-package com.example.tascade.ui.notes
+﻿package com.example.tascade.ui.notes
 
 import com.example.tascade.sound.Sound
 import com.example.tascade.sound.SoundManager
@@ -44,21 +44,54 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tascade.model.Note
+import com.example.tascade.model.Folder
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.example.tascade.speech.AndroidSpeechToText
+import com.example.tascade.speech.SpeechError
+import com.example.tascade.speech.SpeechEvent
+import com.example.tascade.speech.SpeechToText
+import com.example.tascade.speech.appendDictation
+import com.example.tascade.ui.components.NeoSnackbarHost
+import com.example.tascade.model.Tag
+import com.example.tascade.ui.components.NameInputDialog
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.example.tascade.ui.theme.BebasNeue
 import com.example.tascade.util.halftoneBackground
 
 @Composable
 fun NoteEditScreen(
     note: Note?,
-    onSaveClick: (title: String, content: String) -> Unit,
+    folders: List<Folder> = emptyList(),
+    tags: List<Tag> = emptyList(),
+    noteTagIds: List<Int> = emptyList(),
+    onCreateTag: (name: String, onCreated: (Int) -> Unit) -> Unit = { _, _ -> },
+    onSaveClick: (title: String, content: String, folderId: Int?, tagIds: List<Int>?) -> Unit,
     onNavigateUp: () -> Unit,
-    globalPadding: PaddingValues
+    globalPadding: PaddingValues,
+    speechOverride: SpeechToText? = null
 ) {
     val context = LocalContext.current
+    val speechToText = speechOverride ?: remember(context) { AndroidSpeechToText(context) }
     val sounds = remember { SoundManager.get(context) }
     // Saveable so the draft survives rotation and process death.
     var title by rememberSaveable { mutableStateOf("") }
     var content by rememberSaveable { mutableStateOf("") }
+    var folderId by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Tag links load separately from the note, so they only replace the stored ones once the user edits them.
+    var editedTagIds by rememberSaveable { mutableStateOf(ArrayList<Int>()) }
+    var tagsEdited by rememberSaveable { mutableStateOf(false) }
+    val selectedTagIds: List<Int> = if (tagsEdited) editedTagIds else noteTagIds
+    var showNewTag by rememberSaveable { mutableStateOf(false) }
     // The stored note is copied into the draft once. Later emissions (or a restored draft) never overwrite it.
     var draftSeeded by rememberSaveable { mutableStateOf(false) }
 
@@ -66,11 +99,66 @@ fun NoteEditScreen(
         if (note != null && !draftSeeded) {
             title = note.title
             content = note.content
+            folderId = note.folderId
             draftSeeded = true
         }
     }
 
+    // Speech to text: dictated text is appended to the content, never replacing it.
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var listening by remember { mutableStateOf(false) }
+    var partial by remember { mutableStateOf("") }
+    fun showMessage(message: String) {
+        snackbarHostState.currentSnackbarData?.dismiss()
+        scope.launch { snackbarHostState.showSnackbar(message = message, duration = SnackbarDuration.Long) }
+    }
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) speechToText.start() else showMessage(speechErrorMessage(SpeechError.PERMISSION_DENIED))
+    }
+    LaunchedEffect(speechToText) {
+        speechToText.events.collect { event ->
+            when (event) {
+                SpeechEvent.Listening -> listening = true
+                is SpeechEvent.Partial -> partial = event.text
+                is SpeechEvent.Result -> {
+                    listening = false
+                    partial = ""
+                    content = appendDictation(content, event.text)
+                }
+                is SpeechEvent.Error -> {
+                    listening = false
+                    partial = ""
+                    showMessage(speechErrorMessage(event.error))
+                }
+            }
+        }
+    }
+    DisposableEffect(speechToText) { onDispose { speechToText.release() } }
+    val onMicClick = {
+        if (listening) {
+            speechToText.stop()
+        } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            speechToText.start()
+        } else {
+            micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    if (showNewTag) {
+        NameInputDialog(
+            title = "NEW TAG",
+            confirmLabel = "Add",
+            onConfirm = { name ->
+                showNewTag = false
+                onCreateTag(name) { id -> if (id !in selectedTagIds) { editedTagIds = ArrayList(selectedTagIds + id); tagsEdited = true } }
+            },
+            onDismiss = { showNewTag = false }
+        )
+    }
+
     Scaffold(
+        snackbarHost = { NeoSnackbarHost(snackbarHostState) },
         topBar = {
             Box(
                 modifier = Modifier
@@ -153,16 +241,63 @@ fun NoteEditScreen(
                     singleLine = true
                 )
 
-                // Content Input (expanded height)
-                Column(modifier = Modifier.weight(1f)) {
+                // Folder picker (one folder per note)
+                Column {
                     Text(
-                        text = "Content",
+                        text = "Folder",
                         color = Color.Black,
                         fontSize = 18.sp,
                         fontFamily = BebasNeue,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        NeoChip("NO FOLDER", folderId == null, { folderId = null })
+                        folders.forEach { f ->
+                            NeoChip(f.name.uppercase(), folderId == f.id, { folderId = f.id })
+                        }
+                    }
+                }
+
+                // Tags (many per note, created inline)
+                Column {
+                    Text(text = "Tags", color = Color.Black, fontSize = 18.sp, fontFamily = BebasNeue, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        tags.forEach { tag ->
+                            val on = tag.id in selectedTagIds
+                            NeoChip("#" + tag.name.uppercase(), on, { editedTagIds = ArrayList(if (on) selectedTagIds - tag.id else selectedTagIds + tag.id); tagsEdited = true })
+                        }
+                        NeoChip("+ TAG", false, { showNewTag = true })
+                    }
+                }
+
+                // Content Input (expanded height)
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (listening) "Content - listening..." else "Content",
+                            color = Color.Black,
+                            fontSize = 18.sp,
+                            fontFamily = BebasNeue,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        NeoChip(
+                            label = if (listening) "STOP" else "MIC",
+                            selected = listening,
+                            onClick = { sounds.play(Sound.BUTTON_PRESS); onMicClick() },
+                            selectedColor = Color(0xFFEF4444)
+                        )
+                    }
+                    if (partial.isNotEmpty()) {
+                        Text(text = partial, color = Color(0xFF1A237E), fontSize = 14.sp, maxLines = 2, modifier = Modifier.padding(bottom = 4.dp))
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -204,7 +339,7 @@ fun NoteEditScreen(
                             onClick = {
                                 if (title.isNotBlank() || content.isNotBlank()) {
                                     sounds.play(Sound.PAGE_TURN)
-                                    onSaveClick(title, content)
+                                    onSaveClick(title, content, folderId, if (tagsEdited) editedTagIds.toList() else null)
                                     onNavigateUp()
                                 }
                             },
@@ -278,4 +413,15 @@ fun NeoBrutalistTextField(
             )
         }
     }
+}
+
+private fun speechErrorMessage(error: SpeechError): String = when (error) {
+    SpeechError.NOT_AVAILABLE -> "SPEECH RECOGNITION IS NOT AVAILABLE ON THIS DEVICE"
+    SpeechError.PERMISSION_DENIED -> "MICROPHONE PERMISSION DENIED. ALLOW IT IN SETTINGS TO DICTATE"
+    SpeechError.NO_MATCH -> "COULD NOT UNDERSTAND. TRY AGAIN"
+    SpeechError.SPEECH_TIMEOUT -> "NO SPEECH HEARD"
+    SpeechError.NETWORK -> "SPEECH RECOGNITION NEEDS A NETWORK CONNECTION"
+    SpeechError.BUSY -> "RECOGNIZER IS BUSY. TRY AGAIN"
+    SpeechError.AUDIO -> "MICROPHONE ERROR"
+    SpeechError.OTHER -> "SPEECH RECOGNITION FAILED"
 }
