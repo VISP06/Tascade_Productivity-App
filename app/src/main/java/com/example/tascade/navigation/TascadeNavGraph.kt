@@ -42,6 +42,18 @@ import com.example.tascade.ui.profile.ProfileScreen
 import com.example.tascade.ui.notes.NotesListScreen
 import com.example.tascade.ui.notes.NoteDetailScreen
 import com.example.tascade.ui.notes.NoteEditScreen
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.core.content.ContextCompat
+import com.example.tascade.ui.voice.VoiceAgentButton
+import com.example.tascade.ui.voice.VoiceSnackbarVisuals
+import com.example.tascade.voice.VoiceAgentViewModel
+import com.example.tascade.voice.VoiceKind
 
 @Composable
 fun TascadeNavGraph(
@@ -61,19 +73,42 @@ fun TascadeNavGraph(
     val themeScope = androidx.compose.runtime.rememberCoroutineScope()
     val historyViewModel: NoteHistoryViewModel = viewModel(factory = NoteHistoryViewModelFactory(notesRepository))
     val todoRepository = remember { OfflineTodoRepository(TodoDatabase.getDatabase(context).todoDao()) }
-    val todoViewModel: TodoViewModel = viewModel(factory = TodoViewModelFactory(todoRepository, AndroidTaskReminders(context)))
-    val widgetTasks by todoViewModel.todos.collectAsState()
-    androidx.compose.runtime.LaunchedEffect(widgetTasks) { com.example.tascade.widget.TascadeWidgetProvider.refresh(context) }
+    val reminders = remember { AndroidTaskReminders(context) }
+    val todoViewModel: TodoViewModel = viewModel(factory = TodoViewModelFactory(todoRepository, reminders))
+    // Collected in an effect, not as state, so task changes do not recompose the whole graph.
+    androidx.compose.runtime.LaunchedEffect(todoViewModel) {
+        todoViewModel.todos.collect { com.example.tascade.widget.TascadeWidgetProvider.refresh(context) }
+    }
 
-    val voiceFolders by notesViewModel.folders.collectAsState()
-    val voiceButton: @Composable () -> Unit = {
-        com.example.tascade.ui.voice.VoiceAgentButton(
-            existingFolders = voiceFolders.map { it.name },
-            onTaskConfirmed = { title, deadline, recurrence, description ->
-                todoViewModel.addTodo(title, deadline, recurrence, description)
-            },
-            onNoteConfirmed = notesViewModel::addNoteFromVoice
-        )
+    // ---- voice assistant: one for the activity, results in a shared snackbar ----
+    val voiceAgent: VoiceAgentViewModel = viewModel(
+        factory = VoiceAgentViewModel.Factory(context.applicationContext as android.app.Application, todoRepository, notesRepository, reminders, uiPreferences)
+    )
+    val voiceSnackbar = remember { SnackbarHostState() }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    androidx.compose.runtime.LaunchedEffect(voiceAgent) {
+        voiceAgent.messages.collect { message ->
+            if (message.askNotifications && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            val item = message.item
+            voiceSnackbar.currentSnackbarData?.dismiss()
+            // Shown in its own coroutine so a new result can replace it at once.
+            launch {
+                val result = voiceSnackbar.showSnackbar(
+                    VoiceSnackbarVisuals(message.text, onEdit = item?.let { saved -> {
+                        when (saved.kind) {
+                            VoiceKind.TASK -> {
+                                todoViewModel.requestEdit(saved.id)
+                                navController.navigate(TASKS) { launchSingleTop = true; popUpTo(navController.graph.startDestinationId) { saveState = true }; restoreState = true }
+                            }
+                            else -> navController.navigate("edit_note_route?noteId=${saved.id}")
+                        }
+                    } })
+                )
+                if (result == SnackbarResult.ActionPerformed && item != null) voiceAgent.undo(item)
+            }
+        }
     }
 
     val openProfile = { navController.navigate(AppRoutes.PROFILE) { launchSingleTop = true } }
@@ -91,7 +126,8 @@ fun TascadeNavGraph(
                 vm = vm,
                 globalPadding = innerPadding,
                 onProfileClick = openProfile,
-                voiceButton = voiceButton
+                voiceSnackbar = voiceSnackbar,
+                voiceButton = { VoiceAgentButton(voiceAgent, VoiceKind.TASK) }
             )
         }
         composable(route = POMODORO){
@@ -146,7 +182,8 @@ fun TascadeNavGraph(
                 onUndoDelete = { notesViewModel.restoreNote(it) },
                 onProfileClick = openProfile,
                 globalPadding = innerPadding,
-                voiceButton = voiceButton
+                voiceSnackbar = voiceSnackbar,
+                voiceButton = { VoiceAgentButton(voiceAgent, VoiceKind.NOTE) }
             )
         }
         composable(

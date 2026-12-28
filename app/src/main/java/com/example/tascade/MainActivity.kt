@@ -18,8 +18,12 @@ import com.example.tascade.ui.theme.resolveDark
 import com.example.tascade.widget.TascadeWidgetProvider
 import com.example.tascade.widget.WidgetCommand
 import com.example.tascade.widget.WidgetCommands
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import com.example.tascade.ui.theme.ThemeMode
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,10 +31,15 @@ class MainActivity : ComponentActivity() {
         // Only a fresh launch carries a widget command. After rotation the same intent must not run again.
         if (savedInstanceState == null) handleWidgetIntent(intent)
         val preferences = UiPreferences(applicationContext)
-        // One small blocking read so the first frame already has the saved theme (no light flash in dark mode).
-        val initialMode = runBlocking { preferences.themeMode.first() }
         setContent {
-            val mode by preferences.themeMode.collectAsState(initial = initialMode)
+            // Read off the main thread. Until the saved theme arrives (a few ms) only a plain background is drawn,
+            // so dark mode never flashes the light screens.
+            val saved by preferences.themeMode.collectAsState<ThemeMode, ThemeMode?>(initial = null)
+            val mode = saved
+            if (mode == null) {
+                Box(Modifier.fillMaxSize().background(if (isSystemInDarkTheme()) Color.Black else Color(0xFFFACC15)))
+                return@setContent
+            }
             val dark = resolveDark(mode, isSystemInDarkTheme())
             // Status and navigation bar icons follow the chosen theme, not only the system's.
             DisposableEffect(dark) {

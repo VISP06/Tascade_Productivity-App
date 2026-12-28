@@ -53,6 +53,13 @@ class TodoViewModel(
 
     private fun syncReminder(task: Todo) = syncReminder(reminders, task)
 
+    private val _editRequest = kotlinx.coroutines.flow.MutableStateFlow<Int?>(null)
+    /** A task another part of the app (the voice assistant) asked to open for editing. */
+    val editRequest: StateFlow<Int?> = _editRequest
+
+    fun requestEdit(id: Int) { _editRequest.value = id }
+    fun consumeEditRequest() { _editRequest.value = null }
+
     fun deleteTodo(task: Todo) {
         viewModelScope.launch {
             repository.deleteTodo(task)

@@ -20,6 +20,7 @@ class UiPreferences internal constructor(private val dataStore: DataStore<Prefer
     companion object {
         val FULLSCREEN_DARK = booleanPreferencesKey("fullscreen_dark")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val VOICE_USE_MODEL = booleanPreferencesKey("voice_use_model")
     }
 
     val fullScreenDark: Flow<Boolean> = dataStore.data.map { it[FULLSCREEN_DARK] ?: false }
@@ -30,6 +31,16 @@ class UiPreferences internal constructor(private val dataStore: DataStore<Prefer
 
     /** Light, dark or system. Defaults to light, which is how the app looked before. */
     val themeMode: Flow<ThemeMode> = dataStore.data.map { ThemeMode.fromName(it[THEME_MODE]) }
+
+    /**
+     * Whether the voice assistant asks an on-device model to word the title and description. Off by default: quick
+     * rule-based parsing is instant and uses no extra memory.
+     */
+    val voiceUseModel: Flow<Boolean> = dataStore.data.map { it[VOICE_USE_MODEL] ?: false }
+
+    suspend fun setVoiceUseModel(on: Boolean) {
+        dataStore.edit { it[VOICE_USE_MODEL] = on }
+    }
 
     suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { it[THEME_MODE] = mode.name }

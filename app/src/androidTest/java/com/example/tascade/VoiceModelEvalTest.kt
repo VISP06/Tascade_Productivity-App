@@ -3,26 +3,27 @@ package com.example.tascade
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.tascade.model.Recurrence
+import com.example.tascade.voice.EngineChoice
 import com.example.tascade.voice.LiteRtLlm
+import com.example.tascade.voice.LocalModel
 import com.example.tascade.voice.VoiceDraft
 import com.example.tascade.voice.VoiceKind
 import com.example.tascade.voice.VoiceModelStore
 import com.example.tascade.voice.buildDraft
+import com.example.tascade.voice.pssMb
 import com.example.tascade.voice.readSpokenRequest
-import com.example.tascade.voice.validateModelReply
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.runBlocking
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Runs varied spoken requests through the real pipeline with the downloaded model on the phone and writes a report
- * to files/voice_eval.txt. Skipped when the model is not installed. Not a pass/fail test: it measures.
+ * Scores the voice pipeline on varied spoken requests, field by field, on the phone: once with quick parsing only and
+ * once with the downloaded model (if installed). Writes files/voice_eval.txt. Measures; does not fail on a low score.
  */
 @RunWith(AndroidJUnit4::class)
 class VoiceModelEvalTest {
@@ -35,11 +36,13 @@ class VoiceModelEvalTest {
         val recurrence: Recurrence = Recurrence.NONE,
         val folder: String? = null,
         val tags: List<String> = emptyList(),
-        /** For unclear requests, which answer the user gives when asked. */
-        val answer: VoiceKind? = null
+        /** What an unclear request is saved as (the screen's type). */
+        val screen: VoiceKind = VoiceKind.TASK
     )
 
+    // "now" is Wednesday 10 March 2027, 10:30.
     private val cases = listOf(
+        Case("I have a hackathon coming up next week, can you schedule that and create a task", VoiceKind.TASK, listOf("hackathon"), "2027-03-15 09:00"),
         Case("Add a task to buy milk and eggs tomorrow at 5 pm", VoiceKind.TASK, listOf("milk", "eggs"), "2027-03-11 17:00"),
         Case("Remind me to call the dentist on Friday", VoiceKind.TASK, listOf("dentist"), "2027-03-12 09:00"),
         Case("Create a task to submit the tax return by March 31st", VoiceKind.TASK, listOf("tax", "return"), "2027-03-31 09:00"),
@@ -48,98 +51,101 @@ class VoiceModelEvalTest {
         Case("Add a task pay rent on the first of April", VoiceKind.TASK, listOf("pay", "rent"), "2027-04-01 09:00"),
         Case("Remind me to send the invoice in 2 hours", VoiceKind.TASK, listOf("invoice"), "2027-03-10 12:30"),
         Case("Task: finish the quarterly report", VoiceKind.TASK, listOf("quarterly", "report")),
-        Case("Add a task to call mom", VoiceKind.TASK, listOf("call", "mom")),
+        Case("Um so I need to call the bank tomorrow morning, remind me", VoiceKind.TASK, listOf("call", "bank"), "2027-03-11 09:00"),
         Case("Remind me to buy a birthday gift for Sarah next Monday at noon", VoiceKind.TASK, listOf("birthday", "gift", "sarah"), "2027-03-15 12:00"),
         Case("Add a reminder to renew my passport on June 12th", VoiceKind.TASK, listOf("renew", "passport"), "2027-06-12 09:00"),
-        Case("Create a task to clean the garage this weekend", VoiceKind.TASK, listOf("clean", "garage")),
-        Case("Remind me to stretch every hour", VoiceKind.TASK, listOf("stretch")),
-        Case("Add a task to book flights to Berlin in 3 days", VoiceKind.TASK, listOf("book", "flights", "berlin"), "2027-03-13 10:30"),
+        Case("Create a task to clean the garage this weekend", VoiceKind.TASK, listOf("clean", "garage"), "2027-03-13 09:00"),
+        Case("Could you add a task to book flights to Berlin in 3 days please", VoiceKind.TASK, listOf("book", "flights", "berlin"), "2027-03-13 10:30"),
         Case("Add a task to review the pull request tonight", VoiceKind.TASK, listOf("review", "pull", "request"), "2027-03-10 20:00"),
-        Case("Add a task to schedule a meeting with the design team", VoiceKind.TASK, listOf("meeting", "design")),
-        Case("Make a note that the wifi password is on the fridge", VoiceKind.NOTE, listOf("wifi", "password", "fridge")),
-        Case("Create a note about the garden party ideas in the personal folder", VoiceKind.NOTE, listOf("garden", "party"), folder = "Personal"),
-        Case("Note: gift ideas for mom tagged family and birthday", VoiceKind.NOTE, listOf("gift", "ideas", "mom"), tags = listOf("family", "birthday")),
-        Case("Write down that the meeting moved to room 4", VoiceKind.NOTE, listOf("meeting", "room")),
-        Case("Take a note about the new pasta recipe in the recipes folder tagged dinner", VoiceKind.NOTE, listOf("pasta", "recipe"), folder = "Recipes", tags = listOf("dinner")),
-        Case("Jot down book recommendations from Alex", VoiceKind.NOTE, listOf("book", "recommendations", "alex")),
-        Case("Create a note for my trip packing list tagged travel", VoiceKind.NOTE, listOf("trip", "packing", "list"), tags = listOf("travel")),
-        Case("New note called project ideas", VoiceKind.NOTE, listOf("project", "ideas")),
-        Case("Note to self the car service is due next month", VoiceKind.NOTE, listOf("car", "service")),
-        Case("Add a note about the quarterly budget meeting in the work folder tagged finance, urgent", VoiceKind.NOTE, listOf("quarterly", "budget", "meeting"), folder = "Work", tags = listOf("finance", "urgent")),
-        Case("Make a note that the landlord's number is on the contract", VoiceKind.NOTE, listOf("landlord", "number", "contract")),
-        Case("Write a note: ideas for the birthday party", VoiceKind.NOTE, listOf("ideas", "birthday", "party")),
-        Case("Buy milk and eggs", VoiceKind.UNCLEAR, listOf("milk", "eggs"), answer = VoiceKind.TASK),
-        Case("Call the plumber tomorrow at 3 pm", VoiceKind.UNCLEAR, listOf("plumber"), "2027-03-11 15:00", answer = VoiceKind.TASK),
-        Case("The wifi password is on the fridge", VoiceKind.UNCLEAR, listOf("wifi", "password", "fridge"), answer = VoiceKind.NOTE),
-        Case("Pick up the dry cleaning on Thursday", VoiceKind.UNCLEAR, listOf("dry", "cleaning"), "2027-03-11 09:00", answer = VoiceKind.TASK),
-        Case("Ideas for the team offsite", VoiceKind.UNCLEAR, listOf("ideas", "team", "offsite"), answer = VoiceKind.NOTE),
-        Case("Plan the holiday trip", VoiceKind.UNCLEAR, listOf("plan", "holiday", "trip"), answer = VoiceKind.TASK),
+        Case("Schedule a meeting with the design team on Thursday at 3", VoiceKind.TASK, listOf("meeting", "design"), "2027-03-11 15:00"),
+        Case("Buy a present for Sam on Friday, could you add that as a task", VoiceKind.TASK, listOf("present", "sam"), "2027-03-12 09:00"),
+        Case("Don't forget to pick up the dry cleaning, add a task for the end of the week", VoiceKind.TASK, listOf("dry", "cleaning"), "2027-03-12 17:00"),
+        Case("Remind me to pay the electricity bill every month", VoiceKind.TASK, listOf("electricity", "bill"), null, Recurrence.MONTHLY),
         Case("Remind me to call John at 5:30 pm", VoiceKind.TASK, listOf("call", "john"), "2027-03-10 17:30"),
         Case("Create a task to email the team about the release on 15th of May", VoiceKind.TASK, listOf("email", "team", "release"), "2027-05-15 09:00"),
-        Case("Add task read chapter five", VoiceKind.TASK, listOf("read", "chapter")),
         Case("Add a task to pick up the kids at 3 pm", VoiceKind.TASK, listOf("pick", "kids"), "2027-03-10 15:00"),
-        Case("Make a note about tomorrow's meeting agenda", VoiceKind.NOTE, listOf("meeting", "agenda"))
+        Case("Create a note about a hackathon", VoiceKind.NOTE, listOf("hackathon")),
+        Case("Make a note that the wifi password is on the fridge", VoiceKind.NOTE, listOf("wifi", "password")),
+        Case("Create a note about the garden party ideas in the personal folder", VoiceKind.NOTE, listOf("garden", "party"), folder = "Personal"),
+        Case("Note: gift ideas for mom tagged family and birthday", VoiceKind.NOTE, listOf("gift", "ideas", "mom"), tags = listOf("family", "birthday")),
+        Case("Write down that the meeting moved to room 4", VoiceKind.NOTE, listOf("meeting")),
+        Case("Take a note about the new pasta recipe in the recipes folder tagged dinner", VoiceKind.NOTE, listOf("pasta", "recipe"), folder = "Recipes", tags = listOf("dinner")),
+        Case("Jot down book recommendations from Alex", VoiceKind.NOTE, listOf("book", "recommendations")),
+        Case("Create a note for my trip packing list tagged travel", VoiceKind.NOTE, listOf("trip", "packing"), tags = listOf("travel")),
+        Case("New note called project ideas", VoiceKind.NOTE, listOf("project", "ideas")),
+        Case("Note to self the car service is due next month", VoiceKind.NOTE, listOf("car", "service")),
+        Case("Add a note about the quarterly budget meeting in the work folder tagged finance, urgent", VoiceKind.NOTE, listOf("quarterly", "budget"), folder = "Work", tags = listOf("finance", "urgent")),
+        Case("Make a note about tomorrow's meeting agenda", VoiceKind.NOTE, listOf("meeting", "agenda")),
+        Case("Buy milk and eggs", VoiceKind.UNCLEAR, listOf("milk", "eggs")),
+        Case("Call the plumber tomorrow at 3 pm", VoiceKind.UNCLEAR, listOf("plumber"), "2027-03-11 15:00"),
+        Case("The wifi password is on the fridge", VoiceKind.UNCLEAR, listOf("wifi", "password"), screen = VoiceKind.NOTE),
+        Case("Pick up the dry cleaning on Thursday", VoiceKind.UNCLEAR, listOf("dry", "cleaning"), "2027-03-11 09:00"),
+        Case("Ideas for the team offsite", VoiceKind.UNCLEAR, listOf("team", "offsite"), screen = VoiceKind.NOTE),
+        Case("I need to renew the car insurance", VoiceKind.UNCLEAR, listOf("renew", "car", "insurance"))
     )
 
     private val zone = TimeZone.getDefault()
     private fun fmt(ms: Long?) = ms?.let { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).apply { timeZone = zone }.format(it) }
+    private val junk = Regex("\\b(task|note|remind|reminder|schedule|tomorrow|tonight|friday|monday|thursday|week|folder|tagged|please|can you|could you)\\b")
+
+    private fun score(engine: EngineChoice, name: String, out: StringBuilder) {
+        val now = Calendar.getInstance(zone).apply { clear(); set(2027, 2, 10, 10, 30, 0) }.timeInMillis
+        val fields = listOf("type", "title", "deadline", "repeat", "folder", "tags", "text")
+        val right = fields.associateWith { 0 }.toMutableMap()
+        val total = fields.associateWith { 0 }.toMutableMap()
+        fun check(f: String, ok: Boolean, bad: MutableList<String>) { total[f] = total[f]!! + 1; if (ok) right[f] = right[f]!! + 1 else bad += f }
+        var ms = 0L; var maxMs = 0L; var usedModel = 0
+        out.appendLine("######## $name")
+        for ((i, c) in cases.withIndex()) {
+            val bad = mutableListOf<String>()
+            val started = System.nanoTime()
+            val request = readSpokenRequest(c.text, now, zone)
+            val kind = if (request.kind == VoiceKind.UNCLEAR) c.screen else request.kind
+            val outcome = runBlocking { buildDraft(request, kind, engine) }
+            val took = (System.nanoTime() - started) / 1_000_000
+            ms += took; maxMs = maxOf(maxMs, took)
+            if (outcome.draft.usedModel) usedModel++
+            check("type", request.kind == c.kind, bad)
+            val d = outcome.draft
+            val title = when (d) { is VoiceDraft.Task -> d.title; is VoiceDraft.Note -> d.title }
+            val lower = title.lowercase()
+            check("title", c.title.all { it in lower } && !junk.containsMatchIn(lower) && title.split(' ').size <= 7, bad)
+            when (d) {
+                is VoiceDraft.Task -> {
+                    check("deadline", fmt(d.deadline) == c.deadline, bad)
+                    check("repeat", d.recurrence == c.recurrence, bad)
+                }
+                is VoiceDraft.Note -> {
+                    check("folder", d.folderName == c.folder, bad)
+                    check("tags", d.tags == c.tags, bad)
+                    check("text", d.content.isNotBlank() && !junk.containsMatchIn(d.content.lowercase().replace(Regex("\\bweek\\b|\\bnext month\\b"), "")), bad)
+                }
+            }
+            val text = when (d) { is VoiceDraft.Task -> d.description; is VoiceDraft.Note -> d.content }
+            out.appendLine("#${i + 1} ${c.text}")
+            out.appendLine("   -> [$kind] \"$title\" | text=\"${text.orEmpty().take(80)}\" | " +
+                (if (d is VoiceDraft.Task) "due=${fmt(d.deadline)} repeat=${d.recurrence}" else "folder=${(d as VoiceDraft.Note).folderName} tags=${d.tags}") +
+                " | $took ms | ${d.source}")
+            if (outcome.rawModelOutputs.isNotEmpty()) out.appendLine("   raw: ${outcome.rawModelOutputs.joinToString(" || ") { it.replace("\n", " ").take(200) }}")
+            if (bad.isNotEmpty()) out.appendLine("   WRONG: $bad")
+        }
+        out.appendLine()
+        out.appendLine("SCORE $name (${cases.size} requests, model used for $usedModel)")
+        fields.forEach { f -> if (total[f]!! > 0) out.appendLine("  %-9s %2d/%-2d correct (%d%%)".format(f, right[f], total[f], 100 * right[f]!! / total[f]!!)) }
+        out.appendLine("  avg ${ms / cases.size} ms per request, max $maxMs ms, pss now ${pssMb()} MB")
+        out.appendLine()
+    }
 
     @Test
     fun measure() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val store = VoiceModelStore(context)
-        assumeTrue("model not installed", store.isDownloaded())
-        val llm = LiteRtLlm(context, store.file)
-        val now = Calendar.getInstance(zone).apply { clear(); set(2027, 2, 10, 10, 30, 0) }.timeInMillis
         val out = StringBuilder()
-        val errors = linkedMapOf<String, Int>()
-        fun err(name: String, list: MutableList<String>) { errors[name] = (errors[name] ?: 0) + 1; list += name }
-        var modelMsTotal = 0L
-        var jsonOk = 0; var titleOk = 0; var suggestionOk = 0; var detailsSeen = 0; var fell = 0
-
-        for ((i, c) in cases.withIndex()) {
-            val bad = mutableListOf<String>()
-            val request = readSpokenRequest(c.text, now, zone)
-            val kind = c.answer ?: c.kind
-            if (request.kind != c.kind) err("type", bad)
-            val outcome = runBlocking { buildDraft(request, kind, llm) }
-            modelMsTotal += outcome.modelMillis
-            val raw = outcome.rawModelOutput
-            val reply = raw?.let { validateModelReply(it, c.text) }
-            if (reply != null) jsonOk++
-            if (reply?.title != null) titleOk++
-            if (reply?.suggestion != null) suggestionOk++
-            if (reply?.details != null) detailsSeen++
-            if (!outcome.draft.usedModel) fell++
-
-            val d = outcome.draft
-            val title = when (d) { is VoiceDraft.Task -> d.title; is VoiceDraft.Note -> d.title }
-            val lower = title.lowercase()
-            if (c.title.any { it !in lower }) err("title", bad)
-            if (Regex("\\b(task|note|remind|tomorrow|tonight|friday|folder|tagged)\\b").containsMatchIn(lower)) err("title-has-command-or-date-words", bad)
-            when (d) {
-                is VoiceDraft.Task -> {
-                    if (fmt(d.deadline) != c.deadline) err("deadline", bad)
-                    if (d.recurrence != c.recurrence) err("repeat", bad)
-                }
-                is VoiceDraft.Note -> {
-                    if (d.folderName != c.folder) err("folder", bad)
-                    if (d.tags != c.tags) err("tags", bad)
-                }
-            }
-            val text = when (d) { is VoiceDraft.Task -> d.description; is VoiceDraft.Note -> d.content }
-            if (text.isNullOrBlank()) err("no-description-or-content", bad)
-            out.appendLine("#${i + 1} [${c.kind}->$kind] ${c.text}")
-            out.appendLine("   model ${outcome.modelMillis} ms, error=${outcome.modelError}")
-            out.appendLine("   raw: ${raw?.replace("\n", " ")}")
-            out.appendLine("   draft: ${d.toString().take(400)}")
-            out.appendLine("   wrong: ${bad.ifEmpty { listOf("-") }}")
-        }
-        out.appendLine()
-        out.appendLine("CASES ${cases.size}")
-        out.appendLine("model gave valid JSON: $jsonOk, usable title: $titleOk, usable suggestion: $suggestionOk, usable details: $detailsSeen, fell back: $fell")
-        out.appendLine("avg model time: ${modelMsTotal / cases.size} ms")
-        out.appendLine("wrong fields in final drafts: $errors")
+        score(EngineChoice(null, null), "QUICK PARSE (rules only)", out)
+        val store = VoiceModelStore(context)
+        if (store.isDownloaded()) {
+            score(EngineChoice(LiteRtLlm(context, store.file), null), "QWEN3 0.6B (rules + model)", out)
+            LocalModel.release("eval done")
+        } else out.appendLine("model not installed: model run skipped")
         File(context.filesDir, "voice_eval.txt").writeText(out.toString())
     }
 }

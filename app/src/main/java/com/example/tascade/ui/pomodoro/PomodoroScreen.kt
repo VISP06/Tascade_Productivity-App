@@ -105,9 +105,14 @@ fun PomodoroScreen(
     }
     LaunchedEffect(isRunning) {
         if (!isRunning) return@LaunchedEffect
-        val prefs = context.getSharedPreferences("tascade_prefs", android.content.Context.MODE_PRIVATE)
-        if (prefs.getBoolean("alarm_permissions_asked", false)) return@LaunchedEffect
-        prefs.edit().putBoolean("alarm_permissions_asked", true).apply()
+        // The first SharedPreferences read loads the file, so do it off the main thread.
+        val alreadyAsked = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val prefs = context.getSharedPreferences("tascade_prefs", android.content.Context.MODE_PRIVATE)
+            prefs.getBoolean("alarm_permissions_asked", false).also { asked ->
+                if (!asked) prefs.edit().putBoolean("alarm_permissions_asked", true).apply()
+            }
+        }
+        if (alreadyAsked) return@LaunchedEffect
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {

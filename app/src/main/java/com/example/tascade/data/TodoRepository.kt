@@ -17,6 +17,8 @@ interface TodoRepository {
 
     suspend fun deleteTodo(task: Todo)
 
+    suspend fun getTodo(id: Int): Todo?
+
     suspend fun updateDetails(id: Int, title: String, deadline: Long?, recurrence: Recurrence = Recurrence.NONE, description: String? = null)
 
     /** Marks a task done or not done. Completing a recurring task returns its next occurrence, created at most once. */

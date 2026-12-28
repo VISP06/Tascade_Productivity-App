@@ -86,6 +86,7 @@ fun NotesListScreen(
     onUndoDelete: (Note) -> Unit,
     onProfileClick: () -> Unit,
     globalPadding: PaddingValues,
+    voiceSnackbar: SnackbarHostState? = null,
     voiceButton: @Composable () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -98,7 +99,12 @@ fun NotesListScreen(
     val selectedFolder = (folderFilter as? FolderFilter.InFolder)?.let { f -> folders.find { it.id == f.id } }
 
     Scaffold(
-        snackbarHost = { NeoSnackbarHost(snackbarHostState, Modifier.padding(globalPadding)) },
+        snackbarHost = {
+            Column(Modifier.padding(globalPadding)) {
+                NeoSnackbarHost(snackbarHostState)
+                if (voiceSnackbar != null) NeoSnackbarHost(voiceSnackbar)
+            }
+        },
         topBar = {
             Column {
                 NotesTopBar(title = "NOTES", onProfileClick = onProfileClick)

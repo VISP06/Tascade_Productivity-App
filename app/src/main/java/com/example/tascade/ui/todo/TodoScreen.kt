@@ -33,6 +33,7 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
@@ -64,6 +65,7 @@ fun TodoScreen(
     vm: TodoViewModel,
     tasks: List<Todo>,
     onProfileClick: () -> Unit,
+    voiceSnackbar: androidx.compose.material3.SnackbarHostState? = null,
     voiceButton: @Composable () -> Unit = {}
 ){
     //Sound effects for clicking
@@ -88,6 +90,12 @@ fun TodoScreen(
             now = System.currentTimeMillis()
         }
     }
+    // The voice assistant asks to edit a task it just saved.
+    val requestedEdit by vm.editRequest.collectAsState()
+    LaunchedEffect(requestedEdit, tasks) {
+        val id = requestedEdit ?: return@LaunchedEffect
+        if (tasks.any { it.id == id }) { editingId = id; vm.consumeEditRequest() }
+    }
     val editing = tasks.firstOrNull { it.id == editingId }
     if (editing != null) {
         key(editing.id) {
@@ -108,6 +116,7 @@ fun TodoScreen(
     }
     Scaffold(
         topBar = { TodoTopBar(topBarHeadingId = R.string.top_bar_title1, onProfileClick = onProfileClick) },
+        snackbarHost = { if (voiceSnackbar != null) com.example.tascade.ui.components.NeoSnackbarHost(voiceSnackbar, Modifier.padding(globalPadding)) },
         floatingActionButton = {
             val addTask = { incomingTitle: String, deadline: Long?, recurrence: Recurrence, description: String? ->
                 if (deadline != null) askForNotifications()

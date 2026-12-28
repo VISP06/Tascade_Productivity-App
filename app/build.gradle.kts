@@ -30,6 +30,17 @@ android {
                 "proguard-rules.pro"
             )
         }
+        // R8-optimised build signed with the debug key, for measuring on a phone. Same application id and key
+        // as debug, so it installs over a debug build and keeps the data.
+        create("benchmark") {
+            initWith(getByName("release"))
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            isDebuggable = false
+            isProfileable = true
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -90,4 +101,5 @@ dependencies {
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")
     // The Android SDK stubs org.json, so unit tests need the real library.
     testImplementation("org.json:json:20240303")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
 }

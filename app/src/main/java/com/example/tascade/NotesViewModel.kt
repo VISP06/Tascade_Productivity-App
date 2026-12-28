@@ -10,7 +10,6 @@ import com.example.tascade.model.NoteTagCrossRef
 import com.example.tascade.model.Tag
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -117,24 +116,6 @@ class NotesViewModel(private val repository: NoteRepository) : ViewModel() {
         )
         viewModelScope.launch {
             val id = repository.insertNote(newNote).toInt()
-            repository.setNoteTags(id, tagIds)
-        }
-    }
-
-    /**
-     * Saves a note confirmed from the voice agent. A folder is reused when one with that name exists (ignoring case),
-     * otherwise it is created. Tags are reused or created the same way.
-     */
-    fun addNoteFromVoice(title: String, content: String, folderName: String?, tagNames: List<String>) {
-        viewModelScope.launch {
-            val folderId = folderName?.trim()?.takeIf { it.isNotEmpty() }?.let { name ->
-                suspend fun find() = repository.getAllFolders().first().firstOrNull { it.name.equals(name, ignoreCase = true) }?.id
-                find() ?: run { repository.addFolder(name); find() }
-            }
-            val tagIds = tagNames.map { repository.createTag(it) }
-            val id = repository.insertNote(
-                Note(title = title, content = content, timestamp = System.currentTimeMillis(), folderId = folderId)
-            ).toInt()
             repository.setNoteTags(id, tagIds)
         }
     }

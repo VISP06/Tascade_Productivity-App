@@ -28,7 +28,50 @@ class SpokenDateParserTest {
     }
 
     @Test fun vaguePhrasesAreIgnored() {
-        listOf("next week", "soon", "later", "sometime", "i may go").forEach { assertNull(it, parse(it).deadline) }
+        listOf("soon", "later", "sometime", "i may go", "night shift notes").forEach { assertNull(it, parse(it).deadline) }
+    }
+
+    @Test fun vagueDatesGiveAMarkedSuggestion() {
+        // now = Wednesday 10 March 2027
+        fun check(text: String, expected: Long, phrase: String) {
+            val r = parse(text)
+            assertEquals(text, expected, r.deadline); assertEquals(text, phrase, r.vaguePhrase)
+        }
+        check("hackathon coming up next week", at(2027, 3, 15, 9), "next week")
+        check("by the end of the week", at(2027, 3, 12, 17), "by the end of the week")
+        check("sometime this week", at(2027, 3, 12, 17), "sometime this week")
+        check("this weekend", at(2027, 3, 13, 9), "this weekend")
+        check("next weekend", at(2027, 3, 20, 9), "next weekend")
+        check("next month", at(2027, 4, 1, 9), "next month")
+        check("end of the month", at(2027, 3, 31, 17), "end of the month")
+        check("in a few days", at(2027, 3, 13, 9), "in a few days")
+        check("in a couple of days", at(2027, 3, 12, 9), "in a couple of days")
+        check("next week at 3 pm", at(2027, 3, 15, 15), "next week")
+    }
+
+    @Test fun exactDatesAreNotMarkedVague() {
+        assertNull(parse("tomorrow at 5 pm").vaguePhrase)
+        assertNull(parse("next monday").vaguePhrase)
+    }
+
+    @Test fun partsOfTheDay() {
+        assertEquals(at(2027, 3, 11, 9), parse("tomorrow morning").deadline)
+        assertEquals(at(2027, 3, 11, 15), parse("tomorrow afternoon").deadline)
+        assertEquals(at(2027, 3, 10, 18), parse("this evening").deadline)
+        assertEquals(at(2027, 3, 12, 20), parse("friday night").deadline)
+        assertEquals(at(2027, 3, 11, 19), parse("tomorrow evening at 7").deadline)
+    }
+
+    @Test fun spokenOrdinals() {
+        assertEquals(at(2027, 4, 1, 9), parse("on the first of april").deadline)
+        assertEquals(at(2027, 3, 21, 9), parse("march twenty-first").deadline)
+        assertEquals(at(2027, 3, 15, 9), parse("on the 15th").deadline)
+        assertEquals(at(2027, 4, 5, 9), parse("by the 5th").deadline)
+    }
+
+    @Test fun possessiveDayIsNotADeadline() {
+        assertNull(parse("notes about tomorrow\u2019s meeting").deadline)
+        assertNull(parse("notes about tomorrow's meeting").deadline)
     }
 
     @Test fun dateWithoutTimeUsesNineAm() {
@@ -123,6 +166,6 @@ class SpokenDateParserTest {
     @Test fun spansPointIntoTheOriginalText() {
         val text = "Buy milk tomorrow at 5 PM"
         val removed = parseSpokenWhen(text, now, zone).spans.map { text.substring(it.first, it.last + 1) }
-        assertEquals(listOf("tomorrow", "5 PM"), removed)
+        assertEquals(listOf("tomorrow", "at ", "5 PM"), removed)
     }
 }

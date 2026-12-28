@@ -1,7 +1,9 @@
 ﻿package com.example.tascade.voice
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ModelReplyTest {
@@ -55,6 +57,24 @@ class ModelReplyTest {
 
     @Test fun suggestionEqualToTitleIsDropped() {
         assertNull(validateModelReply("""{"title":"Buy milk","suggestion":"buy milk"}""", said)!!.suggestion)
+    }
+
+    @Test fun thinkBlocksAndNestedBracesAreHandled() {
+        val r = validateModelReply("<think>maybe {x}</think>{\"title\":\"Buy milk\",\"details\":\"brand {A}\"}", "buy milk brand a")!!
+        assertEquals("Buy milk", r.title)
+    }
+
+    @Test fun titleWithDateOrCommandWordsIsDropped() {
+        assertNull(validateModelReply("""{"title":"Buy milk tomorrow"}""", "buy milk tomorrow")!!.title)
+        assertNull(validateModelReply("""{"title":"Task: buy milk"}""", "task buy milk")!!.title)
+    }
+
+    @Test fun promptHasExamplesAndStrictFormat() {
+        val p = buildVoicePrompt(VoiceKind.TASK, "buy milk")
+        assertTrue(p.examples.size >= 3)
+        assertTrue(p.instruction.contains("{\"title\":\"...\",\"details\":\"...\",\"suggestion\":\"...\"}"))
+        p.examples.forEach { (said, answer) -> assertNotNull(said, validateModelReply(answer, said)?.title) }
+        buildVoicePrompt(VoiceKind.NOTE, "x").examples.forEach { (said, answer) -> assertNotNull(said, validateModelReply(answer, said)?.title) }
     }
 
     @Test fun extraKeysLikeDatesAreIgnored() {

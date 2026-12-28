@@ -10,6 +10,8 @@ sealed interface VoiceDraft {
     val transcript: String
     /** True when a language model helped write the draft. False for the plain fallback. */
     val usedModel: Boolean
+    /** Which engine produced the draft, or why no model was used. Shown in the dialog. */
+    val source: String
 
     data class Task(
         override val transcript: String,
@@ -18,8 +20,11 @@ sealed interface VoiceDraft {
         /** True when [description] is a suggestion written by the model, not words the user said. */
         val descriptionAiWritten: Boolean,
         val deadline: Long?,
+        /** The vague words ("next week") the deadline was guessed from, or null when it was said exactly. */
+        val deadlineSuggestedFrom: String?,
         val recurrence: Recurrence,
-        override val usedModel: Boolean
+        override val usedModel: Boolean,
+        override val source: String
     ) : VoiceDraft
 
     data class Note(
@@ -32,6 +37,7 @@ sealed interface VoiceDraft {
         /** A folder the user named. It may or may not exist yet. */
         val folderName: String?,
         val tags: List<String>,
-        override val usedModel: Boolean
+        override val usedModel: Boolean,
+        override val source: String
     ) : VoiceDraft
 }

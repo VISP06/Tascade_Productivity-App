@@ -1,59 +1,96 @@
 package com.example.tascade.voice
 
-import java.util.TimeZone
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
 
-/** A language model that completes one prompt. Implementations load the model for the call and release it afterwards. */
-interface VoiceLlm {
-    suspend fun complete(prompt: String): String
+/** A loaded model for one request. [ask] may be followed by one [retry] in the same conversation. */
+interface VoiceSession {
+    suspend fun ask(prompt: VoicePrompt): String
+    /** Asks again after an invalid answer, with [RETRY_MESSAGE]. */
+    suspend fun retry(): String
 }
 
-/** How long the model may take, load included, before the plain fallback draft is used instead. */
-const val MODEL_TIMEOUT_MS = 60_000L
+/** A language model. The model is loaded only inside [session] and released when it returns. */
+interface VoiceLlm {
+    /** Shown to the user, for example "Gemini Nano". */
+    val label: String
+    suspend fun <T> session(block: suspend (VoiceSession) -> T): T
+}
 
-/** The draft plus what happened, for the debug log and tests. */
+/** Which model will draft, or why none can. */
+data class EngineChoice(val llm: VoiceLlm?, val unavailableReason: String?)
+
+/** How long the model may take, load and retry included, before the plain draft is used instead. */
+const val MODEL_TIMEOUT_MS = 45_000L
+
+/** The draft plus what happened, for the user, the log and tests. */
 data class DraftOutcome(
     val draft: VoiceDraft,
-    /** Raw model text, or null when no model was used or it failed. */
-    val rawModelOutput: String? = null,
+    /** Raw model text of each attempt. */
+    val rawModelOutputs: List<String> = emptyList(),
     val modelError: String? = null,
     val modelMillis: Long = 0
 )
 
 /**
  * Builds the draft for [request] as the chosen [kind] (the user's answer when the type was unclear).
- * Dates, repeat, folder and tags come from [request] only. The [llm], when given, only improves the title and
- * supplies a description or content suggestion; its output is validated and anything doubtful is dropped.
+ * Dates, repeat, folder and tags come from [request] only. The model, when there is one, only improves the title and
+ * supplies a description or content; its output is validated, retried once if invalid, and anything doubtful is
+ * dropped. The draft always says which engine produced it and why the model was not used, if it was not.
  */
-suspend fun buildDraft(request: SpokenRequest, kind: VoiceKind, llm: VoiceLlm?, timeoutMs: Long = MODEL_TIMEOUT_MS): DraftOutcome {
+suspend fun buildDraft(
+    request: SpokenRequest,
+    kind: VoiceKind,
+    engine: EngineChoice,
+    timeoutMs: Long = MODEL_TIMEOUT_MS
+): DraftOutcome {
     require(kind != VoiceKind.UNCLEAR) { "ask the user which type first" }
+    val llm = engine.llm
     var reply: ModelReply? = null
-    var raw: String? = null
+    val raws = mutableListOf<String>()
     var error: String? = null
     var millis = 0L
     if (llm != null && request.residual.isNotBlank()) {
         val started = System.nanoTime()
         try {
-            raw = withTimeout(timeoutMs) { llm.complete(buildVoicePrompt(kind, request.residual)) }
-            reply = validateModelReply(raw, request.transcript)
-            if (reply == null) error = "model output was not valid JSON"
+            withTimeout(timeoutMs) {
+                llm.session { s ->
+                    val first = s.ask(buildVoicePrompt(kind, request.transcript))
+                    raws += first
+                    reply = validateModelReply(first, request.transcript)
+                    if (reply == null || (reply!!.title == null && reply!!.details == null && reply!!.suggestion == null)) {
+                        val second = s.retry()
+                        raws += second
+                        validateModelReply(second, request.transcript)?.let { reply = it }
+                    }
+                }
+            }
+            if (reply == null) error = "${llm.label} did not answer in the expected format (tried twice)"
+            else if (reply!!.title == null && reply!!.details == null && reply!!.suggestion == null) {
+                error = "${llm.label}'s answer did not match what you said"
+                reply = null
+            }
         } catch (e: TimeoutCancellationException) {
-            error = "model timed out"
+            error = "${llm.label} took longer than ${timeoutMs / 1000} s"
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Throwable) {
-            error = e.message ?: e.javaClass.simpleName
+            error = "${llm.label} failed: ${e.message ?: e.javaClass.simpleName}"
         }
         millis = (System.nanoTime() - started) / 1_000_000
     }
 
-    val title = reply?.title ?: fallbackTitle(request.residual)
-    val spokenDetails = reply?.details
-    val suggestion = reply?.suggestion
-    val text = spokenDetails ?: suggestion
-    val aiWritten = spokenDetails == null && suggestion != null
-    val usedModel = reply != null
+    val r = reply
+    val title = r?.title ?: if (kind == VoiceKind.NOTE) noteTitle(request.residual) else fallbackTitle(request.residual)
+    val text = r?.details ?: r?.suggestion
+    val aiWritten = r?.details == null && r?.suggestion != null
+    val source = when {
+        r != null -> "DRAFTED BY ${llm!!.label.uppercase()} ON THIS PHONE"
+        llm == null && engine.unavailableReason == null -> "QUICK PARSE"
+        llm == null -> "NO MODEL: ${engine.unavailableReason!!.uppercase()}. TITLE TAKEN FROM YOUR WORDS"
+        request.residual.isBlank() -> "NOTHING TO DRAFT BEYOND THE DATE"
+        else -> "${(error ?: "model failed").uppercase()}. TITLE TAKEN FROM YOUR WORDS"
+    }
 
     val draft = when (kind) {
         VoiceKind.TASK -> VoiceDraft.Task(
@@ -62,18 +99,24 @@ suspend fun buildDraft(request: SpokenRequest, kind: VoiceKind, llm: VoiceLlm?, 
             description = text,
             descriptionAiWritten = aiWritten,
             deadline = request.deadline,
+            deadlineSuggestedFrom = request.vagueDeadlinePhrase,
             recurrence = request.recurrence,
-            usedModel = usedModel
+            usedModel = r != null,
+            source = source
         )
-        else -> VoiceDraft.Note(
-            transcript = request.transcript,
-            title = title,
-            content = text.orEmpty(),
-            contentAiWritten = aiWritten,
-            folderName = request.folderName,
-            tags = request.tags,
-            usedModel = usedModel
-        )
+        else -> {
+            val (ruleContent, ruleSuggested) = noteContent(request.residual)
+            VoiceDraft.Note(
+                transcript = request.transcript,
+                title = title,
+                content = text ?: ruleContent,
+                contentAiWritten = if (text != null) aiWritten else ruleSuggested,
+                folderName = request.folderName,
+                tags = request.tags,
+                usedModel = r != null,
+                source = source
+            )
+        }
     }
-    return DraftOutcome(draft, raw, error, millis)
+    return DraftOutcome(draft, raws, error, millis)
 }

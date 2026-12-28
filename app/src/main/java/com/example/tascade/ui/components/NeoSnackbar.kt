@@ -59,23 +59,31 @@ fun NeoSnackbar(data: SnackbarData) {
                 modifier = Modifier.weight(1f)
             )
             data.visuals.actionLabel?.let { label ->
-                Box(
-                    modifier = Modifier
-                        .padding(start = 12.dp)
-                        .background(TascadeTheme.colors.background)
-                        .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
-                        .clickable { data.performAction() }
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        text = label,
-                        color = TascadeTheme.colors.onSurface,
-                        fontSize = 20.sp,
-                        fontFamily = BebasNeue,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                SnackbarButton(label) { data.performAction() }
+            }
+            (data.visuals as? com.example.tascade.ui.voice.VoiceSnackbarVisuals)?.onEdit?.let { edit ->
+                SnackbarButton("EDIT") { data.dismiss(); edit() }
             }
         }
+    }
+}
+
+@Composable
+private fun SnackbarButton(label: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .padding(start = 12.dp)
+            .background(TascadeTheme.colors.background)
+            .border(width = 2.dp, color = TascadeTheme.colors.border, shape = RectangleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = label,
+            color = TascadeTheme.colors.onSurface,
+            fontSize = 20.sp,
+            fontFamily = BebasNeue,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
