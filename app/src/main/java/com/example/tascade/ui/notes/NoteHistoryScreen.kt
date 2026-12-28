@@ -96,7 +96,7 @@ fun NoteHistoryScreen(
                 contentAlignment = Alignment.CenterStart
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Box(modifier = Modifier.size(48.dp).background(TascadeTheme.colors.border).clickable(onClick = onNavigateUp)) {
+                    Box(modifier = Modifier.size(48.dp).background(TascadeTheme.colors.shadow).clickable(onClick = onNavigateUp)) {
                         Box(
                             modifier = Modifier
                                 .offset(x = (-3).dp, y = (-3).dp)
@@ -182,7 +182,7 @@ private fun VersionDetail(version: NoteVersion, onClose: () -> Unit, onRestore: 
 
 @Composable
 internal fun BrutalCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier = modifier.fillMaxWidth().background(TascadeTheme.colors.border)) {
+    Box(modifier = modifier.fillMaxWidth().background(TascadeTheme.colors.softShadow)) {
         Column(
             modifier = Modifier
                 .offset(x = (-4).dp, y = (-4).dp)
@@ -197,7 +197,7 @@ internal fun BrutalCard(modifier: Modifier = Modifier, content: @Composable () -
 
 @Composable
 internal fun BrutalButton(label: String, container: Color, text: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(modifier = modifier.background(TascadeTheme.colors.border).clickable(onClick = onClick)) {
+    Box(modifier = modifier.background(TascadeTheme.colors.shadow).clickable(onClick = onClick)) {
         Box(
             modifier = Modifier
                 .offset(x = (-4).dp, y = (-4).dp)

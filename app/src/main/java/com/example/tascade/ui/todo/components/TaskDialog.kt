@@ -266,7 +266,7 @@ private fun DeadlineTimePicker(initialHour: Int, initialMinute: Int, onDismiss: 
 private fun NeoPanel(width: Int? = 300, content: @Composable () -> Unit) {
     Box(
         modifier = (if (width != null) Modifier.width(width.dp) else Modifier.fillMaxWidth(0.95f))
-            .background(TascadeTheme.colors.border)
+            .background(TascadeTheme.colors.shadow)
             .padding(start = 5.dp, top = 5.dp)
     ) {
         Column(

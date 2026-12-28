@@ -47,7 +47,7 @@ fun NameInputDialog(
         Box(
             modifier = Modifier
                 .width(300.dp)
-                .background(TascadeTheme.colors.border)
+                .background(TascadeTheme.colors.shadow)
                 .padding(start = 5.dp, top = 5.dp)
         ) {
             Column(
@@ -60,7 +60,7 @@ fun NameInputDialog(
             ) {
                 Text(text = title, color = TascadeTheme.colors.onSurface, fontSize = 32.sp, fontFamily = BebasNeue, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(12.dp))
-                Box(Modifier.fillMaxWidth().background(TascadeTheme.colors.border)) {
+                Box(Modifier.fillMaxWidth().background(TascadeTheme.colors.softShadow)) {
                     TextField(
                         value = text,
                         onValueChange = { text = it },

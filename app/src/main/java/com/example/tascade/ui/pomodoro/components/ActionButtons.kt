@@ -36,7 +36,7 @@ fun StartButton(
         modifier = modifier
             .height(80.dp)
             .aspectRatio(3f)
-            .background(color = TascadeTheme.colors.border)
+            .background(color = TascadeTheme.colors.shadow)
             .fillMaxWidth(0.9f)
             .clickable(
                 onClick = {
@@ -75,7 +75,7 @@ fun PauseButton(
         modifier = modifier
             .height(80.dp)
             .aspectRatio(3f)
-            .background(color = TascadeTheme.colors.border)
+            .background(color = TascadeTheme.colors.shadow)
             .fillMaxWidth(0.9f)
             .clickable(
                 onClick = {
@@ -119,7 +119,7 @@ fun ResetButton(
         modifier = modifier
             .height(80.dp)
             .aspectRatio(3f)
-            .background(color = TascadeTheme.colors.border)
+            .background(color = TascadeTheme.colors.shadow)
             .fillMaxWidth(0.9f)
             .clickable(
                 onClick = {

@@ -37,7 +37,7 @@ fun NeoSnackbar(data: SnackbarData) {
         modifier = Modifier
             .padding(16.dp)
             .fillMaxWidth()
-            .background(TascadeTheme.colors.border)
+            .background(TascadeTheme.colors.softShadow)
             .padding(start = 5.dp, top = 5.dp)
     ) {
         Row(

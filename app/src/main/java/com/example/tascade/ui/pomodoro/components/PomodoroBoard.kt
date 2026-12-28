@@ -43,21 +43,21 @@ fun PomodoroBoard(
         modifier = modifier
             .height(250.dp)
             .aspectRatio(1.5f)
-            .background(color = TascadeTheme.colors.border)
+            .background(color = TascadeTheme.colors.softShadow)
             .fillMaxWidth(0.9f)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .offset(x = (-4).dp, y = (-4).dp)
-                .background(color = if(pomodoroViewModel.isWorkSession.collectAsState().value) {TascadeTheme.colors.surface} else { TascadeTheme.colors.breakSurface })
+                .background(color = if(pomodoroViewModel.isWorkSession.collectAsState().value) {TascadeTheme.colors.timerWork} else { TascadeTheme.colors.breakSurface })
                 .border(color = TascadeTheme.colors.border, shape = RectangleShape, width = 2.dp),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Default.Expand,
                 contentDescription = "Exit Fullscreen",
-                tint = TascadeTheme.colors.onSurface,
+                tint = TascadeTheme.colors.onTimer,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(12.dp)
@@ -70,7 +70,7 @@ fun PomodoroBoard(
             ) {
                 Text(
                     text = sessionText,
-                    color = TascadeTheme.colors.secondaryText,
+                    color = TascadeTheme.colors.onTimerLabel,
                     style = TextStyle(
                         fontSize = 24.sp,
                         fontFamily = BebasNeue,
@@ -80,7 +80,7 @@ fun PomodoroBoard(
                 )
                 Text(
                     text = timeString,
-                    color = TascadeTheme.colors.onSurface,
+                    color = TascadeTheme.colors.onTimer,
                     style = TextStyle(
                         fontSize = 100.sp,
                         fontWeight = FontWeight.Bold,

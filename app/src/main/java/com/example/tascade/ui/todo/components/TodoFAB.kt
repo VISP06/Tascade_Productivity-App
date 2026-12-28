@@ -56,7 +56,7 @@ fun TodoFAB(modifier: Modifier = Modifier, onAddClicked:(titleInput:String, dead
     Box(
         modifier
             .clip(CircleShape)
-            .background(TascadeTheme.colors.border)
+            .background(TascadeTheme.colors.shadow)
             .offset(x = scale, y = scale)
     ) {
         LargeFloatingActionButton(

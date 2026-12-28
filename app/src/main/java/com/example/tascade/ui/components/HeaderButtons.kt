@@ -37,7 +37,7 @@ fun HeaderIconButton(
     val pressed by interaction.collectIsPressedAsState()
     val lift by animateDpAsState(if (pressed) 0.dp else 3.dp, label = "headerButtonPress")
     Box(modifier = modifier.size(size)) {
-        Box(Modifier.fillMaxSize().offset(x = 3.dp, y = 3.dp).background(TascadeTheme.colors.border))
+        Box(Modifier.fillMaxSize().offset(x = 3.dp, y = 3.dp).background(TascadeTheme.colors.shadow))
         Box(
             modifier = Modifier
                 .fillMaxSize()

@@ -40,6 +40,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
+import com.example.tascade.ui.todo.components.AllDoneArt
 import com.example.tascade.ui.todo.components.TaskDialog
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -168,14 +169,18 @@ fun TodoList(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Image(
-                painter = painterResource(R.drawable.part_1_illustration),
-                contentDescription = null
-            )
-            Image(
-                painter = painterResource(R.drawable.part_2_illustration),
-                contentDescription = null
-            )
+            if (TascadeTheme.colors.isDark) {
+                AllDoneArt(color = TascadeTheme.colors.primary)
+            } else {
+                Image(
+                    painter = painterResource(R.drawable.part_1_illustration),
+                    contentDescription = null
+                )
+                Image(
+                    painter = painterResource(R.drawable.part_2_illustration),
+                    contentDescription = null
+                )
+            }
         }
     } else {
         LazyColumn(

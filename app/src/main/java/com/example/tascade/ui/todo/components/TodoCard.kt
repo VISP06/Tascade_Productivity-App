@@ -60,7 +60,7 @@ fun TodoCard(
     Box(
         modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(TascadeTheme.colors.border)
+            .background(TascadeTheme.colors.softShadow)
             .padding(start = 5.dp, top = 5.dp)
             .fillMaxWidth(0.9f)
     ) {

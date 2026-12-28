@@ -183,7 +183,7 @@ fun NoteEditScreen(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .background(TascadeTheme.colors.border)
+                            .background(TascadeTheme.colors.shadow)
                             .clickable(
                                 onClick = {
                                     sounds.play(Sound.PAGE_TURN)
@@ -303,7 +303,7 @@ fun NoteEditScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .background(TascadeTheme.colors.border)
+                            .background(TascadeTheme.colors.softShadow)
                     ) {
                         TextField(
                             value = content,
@@ -335,7 +335,7 @@ fun NoteEditScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(TascadeTheme.colors.border)
+                        .background(TascadeTheme.colors.shadow)
                         .clickable(
                             onClick = {
                                 if (title.isNotBlank() || content.isNotBlank()) {
@@ -392,7 +392,7 @@ fun NeoBrutalistTextField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(TascadeTheme.colors.border)
+                .background(TascadeTheme.colors.softShadow)
         ) {
             TextField(
                 value = value,

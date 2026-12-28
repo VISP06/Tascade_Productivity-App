@@ -64,7 +64,7 @@ private fun AdjusterButton(
         modifier = modifier
             .height(40.dp)
             .aspectRatio(1f)
-            .background(color = TascadeTheme.colors.border)
+            .background(color = TascadeTheme.colors.shadow)
             .fillMaxWidth(0.9f)
     ) {
         Box(

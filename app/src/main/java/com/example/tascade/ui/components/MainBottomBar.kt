@@ -136,7 +136,7 @@ fun TaskIconFocused(modifier:Modifier = Modifier) {
         modifier
             .height(80.dp)
             .clip(shape = RectangleShape)
-            .background(TascadeTheme.colors.border)
+            .background(TascadeTheme.colors.shadow)
             .aspectRatio(1f)
     ) {
         Box(
@@ -180,7 +180,7 @@ fun TimerIconFocused(modifier: Modifier = Modifier) {
             .height(80.dp)
             .clip(shape = RectangleShape)
             .aspectRatio(1f) //helps in making the square shape
-            .background(TascadeTheme.colors.border)
+            .background(TascadeTheme.colors.shadow)
             
     ) {
         Box(
@@ -287,7 +287,7 @@ fun NotesIconFocused(modifier: Modifier = Modifier) {
             .height(80.dp)
             .clip(shape = RectangleShape)
             .aspectRatio(1f)
-            .background(TascadeTheme.colors.border)
+            .background(TascadeTheme.colors.shadow)
     ) {
         Box(
             modifier = Modifier

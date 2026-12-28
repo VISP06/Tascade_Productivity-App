@@ -93,7 +93,7 @@ fun NoteDetailScreen(
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .background(TascadeTheme.colors.border)
+                                .background(TascadeTheme.colors.shadow)
                                 .clickable(
                                     onClick = {
                                         sounds.play(Sound.PAGE_TURN)
@@ -140,7 +140,7 @@ fun NoteDetailScreen(
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .background(TascadeTheme.colors.border)
+                                .background(TascadeTheme.colors.shadow)
                                 .clickable(
                                     onClick = { showDeleteConfirm = true },
                                     interactionSource = deleteInteractionSource,
@@ -217,7 +217,7 @@ fun NoteDetailScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(TascadeTheme.colors.border)
+                                .background(TascadeTheme.colors.softShadow)
                         ) {
                             Box(
                                 modifier = Modifier
@@ -254,7 +254,7 @@ fun NoteDetailScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(TascadeTheme.colors.border)
+                                .background(TascadeTheme.colors.softShadow)
                         ) {
                             Box(
                                 modifier = Modifier
@@ -288,7 +288,7 @@ fun NoteDetailScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(TascadeTheme.colors.border)
+                            .background(TascadeTheme.colors.shadow)
                             .clickable(
                                 onClick = onEditClick,
                                 interactionSource = editInteractionSource,

@@ -116,7 +116,7 @@ private fun StatsBlock(stats: FocusStats) {
 @Composable
 private fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
     Box(modifier = modifier.height(96.dp)) {
-        Box(modifier = Modifier.fillMaxSize().offset(x = 4.dp, y = 4.dp).background(TascadeTheme.colors.border))
+        Box(modifier = Modifier.fillMaxSize().offset(x = 4.dp, y = 4.dp).background(TascadeTheme.colors.softShadow))
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -142,7 +142,7 @@ private fun StatCard(label: String, value: String, modifier: Modifier = Modifier
 @Composable
 private fun HeatMapCard(grid: List<List<HeatCell?>>) {
     Box(modifier = Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp)) {
-        Box(modifier = Modifier.matchParentSize().offset(x = 4.dp, y = 4.dp).background(TascadeTheme.colors.border))
+        Box(modifier = Modifier.matchParentSize().offset(x = 4.dp, y = 4.dp).background(TascadeTheme.colors.softShadow))
         Column(
             modifier = Modifier
                 .fillMaxWidth()

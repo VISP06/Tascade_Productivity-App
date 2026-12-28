@@ -98,7 +98,7 @@ fun VoiceTaskButton(
     Box(
         modifier
             .clip(CircleShape)
-            .background(TascadeTheme.colors.border)
+            .background(TascadeTheme.colors.shadow)
             .offset(x = offset, y = offset)
     ) {
         FloatingActionButton(

@@ -39,7 +39,7 @@ fun TimeAdjusterBlock(
         modifier = Modifier
             .height(80.dp)
             .aspectRatio(2f)
-            .background(color = TascadeTheme.colors.border)
+            .background(color = TascadeTheme.colors.softShadow)
     ) {
         Box(
             modifier = Modifier

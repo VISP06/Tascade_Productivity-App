@@ -147,7 +147,7 @@ fun NotesListScreen(
                     Box(
                         modifier = Modifier
                             .padding(16.dp)
-                            .background(TascadeTheme.colors.border)
+                            .background(TascadeTheme.colors.softShadow)
                     ) {
                         Box(
                             modifier = Modifier
@@ -245,7 +245,7 @@ fun NotesFAB(
 
     Box(
         modifier = modifier
-            .background(TascadeTheme.colors.border)
+            .background(TascadeTheme.colors.shadow)
             .padding(start = 4.dp, top = 4.dp)
             .clickable(
                 onClick = onClick,
@@ -289,7 +289,7 @@ fun NoteCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(TascadeTheme.colors.border)
+            .background(TascadeTheme.colors.shadow)
             .clickable(
                 onClick = onClick,
                 interactionSource = interactionSource,

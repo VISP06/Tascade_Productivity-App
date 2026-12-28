@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.tascade.PomodoroViewModel
 import com.example.tascade.ui.theme.BebasNeue
+import com.example.tascade.ui.theme.DarkTascadeColors
 
 @Composable
 fun FullScreenMode(
@@ -39,13 +40,13 @@ fun FullScreenMode(
     onExpand: () -> Unit
 ) {
     val isWorkSession by pomodoroViewModel.isWorkSession.collectAsState()
-    val fg = if (isDark) Color(0xFFF5F5F5) else Color.Black
-    val shadow = if (isDark) Color.Black else fg
+    val fg = if (isDark) DarkTascadeColors.primary else Color.Black
+    val shadow = if (isDark) DarkTascadeColors.shadow else fg
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(if (isDark) Color(0xFF242424) else Color.White)
+            .background(if (isDark) Color.Black else Color.White)
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -60,8 +61,8 @@ fun FullScreenMode(
             modifier = Modifier
                 .fillMaxSize()
                 .offset(x = (-8).dp, y = (-8).dp)
-                .background(color = if (isDark) { if (isWorkSession) Color(0xFF333333) else Color(0xFF444444) } else if (isWorkSession) Color.White else Color.Cyan)
-                .border(width = 4.dp, color = shadow),
+                .background(color = if (isDark) Color.Black else if (isWorkSession) Color.White else Color.Cyan)
+                .border(width = 4.dp, color = if (isDark) DarkTascadeColors.border else shadow),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -81,7 +82,7 @@ fun FullScreenMode(
             ) {
                 Text(
                     text = if (isWorkSession) "WORK SESSION" else "BREAK TIME",
-                    color = if (isDark) Color(0xFFCCCCCC) else Color(0xFF7B1FA2),
+                    color = if (isDark) { if (isWorkSession) DarkTascadeColors.primary else DarkTascadeColors.breakSurface } else Color(0xFF7B1FA2),
                     style = TextStyle(
                         fontSize = 32.sp,
                         fontFamily = BebasNeue,
@@ -105,17 +106,18 @@ fun FullScreenMode(
 }
 @Composable
 private fun DarkModeToggle(isDark: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val ink = Color.Black
+    val ink = if (isDark) DarkTascadeColors.border else Color.Black
+    val shadowColor = if (isDark) DarkTascadeColors.shadow else Color.Black
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val offset by animateDpAsState(if (pressed) 0.dp else 4.dp, label = "darkTogglePress")
     Box(modifier = modifier.size(44.dp)) {
-        Box(modifier = Modifier.matchParentSize().offset(x = 4.dp, y = 4.dp).background(ink))
+        Box(modifier = Modifier.matchParentSize().offset(x = 4.dp, y = 4.dp).background(shadowColor))
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .offset(x = 4.dp - offset, y = 4.dp - offset)
-                .background(if (isDark) Color(0xFFFACC15) else Color(0xFF1A237E))
+                .background(if (isDark) DarkTascadeColors.button else Color(0xFF1A237E))
                 .border(2.dp, ink)
                 .clickable(interactionSource = interaction, indication = null, onClick = onClick),
             contentAlignment = Alignment.Center
@@ -123,7 +125,7 @@ private fun DarkModeToggle(isDark: Boolean, onClick: () -> Unit, modifier: Modif
             Icon(
                 imageVector = if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
                 contentDescription = if (isDark) "Switch to light mode" else "Switch to dark mode",
-                tint = if (isDark) Color.Black else Color.White,
+                tint = if (isDark) DarkTascadeColors.primary else Color.White,
                 modifier = Modifier.size(24.dp)
             )
         }

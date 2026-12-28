@@ -36,7 +36,7 @@ fun NeoChip(
     val offset by animateDpAsState(targetValue = if (isPressed) 0.dp else (-3).dp, label = "ChipPress")
     Box(
         modifier = modifier
-            .background(TascadeTheme.colors.border)
+            .background(TascadeTheme.colors.shadow)
             .padding(start = 3.dp, top = 3.dp)
             .clickable(onClick = onClick, interactionSource = interactionSource, indication = null)
     ) {

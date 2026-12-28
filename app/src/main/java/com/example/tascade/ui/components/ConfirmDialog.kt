@@ -41,7 +41,7 @@ fun ConfirmDialog(
         Box(
             modifier = Modifier
                 .width(300.dp)
-                .background(TascadeTheme.colors.border)
+                .background(TascadeTheme.colors.shadow)
                 .padding(start = 5.dp, top = 5.dp)
         ) {
             Column(
