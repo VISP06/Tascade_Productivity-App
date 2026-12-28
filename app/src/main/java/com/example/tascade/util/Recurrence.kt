@@ -1,4 +1,4 @@
-﻿package com.example.tascade.util
+package com.example.tascade.util
 
 import com.example.tascade.model.Recurrence
 import com.example.tascade.model.Todo
@@ -33,6 +33,7 @@ fun nextOccurrence(task: Todo, completedAt: Long, zone: TimeZone = TimeZone.getD
         isCompleted = false,
         deadline = nextRecurrence(task.deadline ?: completedAt, task.recurrence, zone),
         recurrence = task.recurrence,
-        nextCreated = false
+        nextCreated = false,
+        description = task.description
     )
 }

@@ -89,6 +89,14 @@ fun TodoCard(
                         fontFamily = BebasNeue,
                         textDecoration = if(isCurrentlyChecked) TextDecoration.LineThrough else null
                     )
+                    task.description?.let { description ->
+                        Text(
+                            text = description,
+                            color = TascadeTheme.colors.muted,
+                            fontSize = 16.sp,
+                            maxLines = 3
+                        )
+                    }
                     if (task.recurrence != Recurrence.NONE) {
                         Text(
                             text = "REPEATS " + task.recurrence.label.uppercase(),

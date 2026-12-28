@@ -19,6 +19,9 @@ import kotlinx.coroutines.launch
 /** Returns the trimmed title, or null when it is blank. */
 internal fun normalizeTaskTitle(input: String): String? = input.trim().ifEmpty { null }
 
+/** Returns the trimmed description, or null when it is blank. */
+internal fun normalizeDescription(input: String?): String? = input?.trim()?.ifEmpty { null }
+
 class TodoViewModel(
     private val repository: TodoRepository,
     private val reminders: TaskReminders = NoTaskReminders
@@ -33,13 +36,14 @@ class TodoViewModel(
         )
 
     //the database work must run in the background and we achieve this using coroutines, the actual insertion is handled by a background worker
-    fun addTodo(titleInput:String, deadline: Long? = null, recurrence: Recurrence = Recurrence.NONE){
+    fun addTodo(titleInput:String, deadline: Long? = null, recurrence: Recurrence = Recurrence.NONE, description: String? = null){
         val title = normalizeTaskTitle(titleInput) ?: return
         val newTask = Todo(
             title = title,
             isCompleted = false,
             deadline = deadline,
-            recurrence = recurrence
+            recurrence = recurrence,
+            description = normalizeDescription(description)
         )
         viewModelScope.launch{
             val id = repository.insertTodo(newTask)
@@ -57,11 +61,12 @@ class TodoViewModel(
     }
 
     /** Changes title and deadline. A blank title is rejected and nothing changes. */
-    fun editTask(task: Todo, titleInput: String, deadline: Long?, recurrence: Recurrence = task.recurrence) {
+    fun editTask(task: Todo, titleInput: String, deadline: Long?, recurrence: Recurrence = task.recurrence, description: String? = task.description) {
         val title = normalizeTaskTitle(titleInput) ?: return
         viewModelScope.launch {
-            repository.updateDetails(task.id, title, deadline, recurrence)
-            syncReminder(task.copy(title = title, deadline = deadline, recurrence = recurrence))
+            val cleanDescription = normalizeDescription(description)
+            repository.updateDetails(task.id, title, deadline, recurrence, cleanDescription)
+            syncReminder(task.copy(title = title, deadline = deadline, recurrence = recurrence, description = cleanDescription))
         }
     }
 

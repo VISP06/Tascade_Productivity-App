@@ -1,4 +1,4 @@
-﻿package com.example.tascade.model
+package com.example.tascade.model
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
@@ -16,7 +16,9 @@ data class Todo(
     val recurrence: Recurrence = Recurrence.NONE,
     /** Set once the next occurrence of a recurring task exists, so it is never created twice. */
     @ColumnInfo(defaultValue = "0")
-    val nextCreated: Boolean = false
+    val nextCreated: Boolean = false,
+    /** Optional longer text about the task. Null when there is none. */
+    val description: String? = null
 ) {
     /** An uncompleted task whose deadline has passed. */
     fun isOverdue(now: Long): Boolean = !isCompleted && deadline != null && deadline < now

@@ -15,8 +15,8 @@ class OfflineTodoRepository(private val todoDao: TodoDao): TodoRepository {
 
     override suspend fun deleteTodo(task: Todo) = todoDao.deleteTodo(task)
 
-    override suspend fun updateDetails(id: Int, title: String, deadline: Long?, recurrence: Recurrence) =
-        todoDao.updateDetails(id, title, deadline, recurrence)
+    override suspend fun updateDetails(id: Int, title: String, deadline: Long?, recurrence: Recurrence, description: String?) =
+        todoDao.updateDetails(id, title, deadline, recurrence, description)
 
     override suspend fun setCompleted(id: Int, completed: Boolean, now: Long): Todo? =
         if (completed) todoDao.completeTask(id, now) else { todoDao.setCompleted(id, false); null }

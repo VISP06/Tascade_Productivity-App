@@ -85,7 +85,8 @@ fun NotesListScreen(
     onDeleteNote: (Note) -> Unit,
     onUndoDelete: (Note) -> Unit,
     onProfileClick: () -> Unit,
-    globalPadding: PaddingValues
+    globalPadding: PaddingValues,
+    voiceButton: @Composable () -> Unit = {}
 ) {
     val context = LocalContext.current
     val sounds = remember { SoundManager.get(context) }
@@ -113,13 +114,19 @@ fun NotesListScreen(
             }
         },
         floatingActionButton = {
-            NotesFAB(
-                onClick = {
-                    sounds.play(Sound.HEAVY_CLICK)
-                    onAddNoteClick()
-                },
-                modifier = Modifier.padding(globalPadding)
-            )
+            androidx.compose.foundation.layout.Column(
+                modifier = Modifier.padding(globalPadding),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)
+            ) {
+                voiceButton()
+                NotesFAB(
+                    onClick = {
+                        sounds.play(Sound.HEAVY_CLICK)
+                        onAddNoteClick()
+                    }
+                )
+            }
         }
     ) { innerPadding ->
         if (showCreateFolder) {

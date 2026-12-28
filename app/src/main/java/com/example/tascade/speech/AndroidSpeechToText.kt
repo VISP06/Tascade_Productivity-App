@@ -1,4 +1,4 @@
-﻿package com.example.tascade.speech
+package com.example.tascade.speech
 
 import android.Manifest
 import android.content.Context
@@ -24,7 +24,8 @@ fun speechErrorFromCode(code: Int): SpeechError = when (code) {
 }
 
 /** [SpeechToText] backed by Android's [SpeechRecognizer]. Must be used on the main thread. */
-class AndroidSpeechToText(context: Context) : SpeechToText {
+/** [preferOfflineEnglish] asks the recogniser for English and for on-device recognition where the phone supports it. */
+class AndroidSpeechToText(context: Context, private val preferOfflineEnglish: Boolean = false) : SpeechToText {
     private val appContext = context.applicationContext
     private val _events = MutableSharedFlow<SpeechEvent>(extraBufferCapacity = 16)
     override val events: Flow<SpeechEvent> = _events
@@ -71,6 +72,10 @@ class AndroidSpeechToText(context: Context) : SpeechToText {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            if (preferOfflineEnglish) {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            }
         }
         try {
             r.startListening(intent)

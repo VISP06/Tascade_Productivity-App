@@ -29,8 +29,8 @@ interface TodoDao {
     suspend fun updateTodo(todo:Todo)
 
     /** Changes only title, deadline and recurrence, so a stale copy of the task cannot overwrite its completion state. */
-    @Query("UPDATE todo_table SET title = :title, deadline = :deadline, recurrence = :recurrence WHERE id = :id")
-    suspend fun updateDetails(id: Int, title: String, deadline: Long?, recurrence: Recurrence)
+    @Query("UPDATE todo_table SET title = :title, deadline = :deadline, recurrence = :recurrence, description = :description WHERE id = :id")
+    suspend fun updateDetails(id: Int, title: String, deadline: Long?, recurrence: Recurrence, description: String?)
 
     @Query("UPDATE todo_table SET isCompleted = :completed WHERE id = :id")
     suspend fun setCompleted(id: Int, completed: Boolean)

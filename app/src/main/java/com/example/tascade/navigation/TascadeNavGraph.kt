@@ -65,6 +65,17 @@ fun TascadeNavGraph(
     val widgetTasks by todoViewModel.todos.collectAsState()
     androidx.compose.runtime.LaunchedEffect(widgetTasks) { com.example.tascade.widget.TascadeWidgetProvider.refresh(context) }
 
+    val voiceFolders by notesViewModel.folders.collectAsState()
+    val voiceButton: @Composable () -> Unit = {
+        com.example.tascade.ui.voice.VoiceAgentButton(
+            existingFolders = voiceFolders.map { it.name },
+            onTaskConfirmed = { title, deadline, recurrence, description ->
+                todoViewModel.addTodo(title, deadline, recurrence, description)
+            },
+            onNoteConfirmed = notesViewModel::addNoteFromVoice
+        )
+    }
+
     val openProfile = { navController.navigate(AppRoutes.PROFILE) { launchSingleTop = true } }
 
     NavHost(
@@ -79,7 +90,8 @@ fun TascadeNavGraph(
                 tasks = tasks,
                 vm = vm,
                 globalPadding = innerPadding,
-                onProfileClick = openProfile
+                onProfileClick = openProfile,
+                voiceButton = voiceButton
             )
         }
         composable(route = POMODORO){
@@ -133,7 +145,8 @@ fun TascadeNavGraph(
                 onDeleteNote = { notesViewModel.deleteNote(it) },
                 onUndoDelete = { notesViewModel.restoreNote(it) },
                 onProfileClick = openProfile,
-                globalPadding = innerPadding
+                globalPadding = innerPadding,
+                voiceButton = voiceButton
             )
         }
         composable(

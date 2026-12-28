@@ -84,4 +84,10 @@ dependencies {
 
     //Preferences Datastores
     implementation("androidx.datastore:datastore-preferences:1.0.0")
+
+    // Voice agent: Gemini Nano through ML Kit (phones that support it) and LiteRT-LM (optional downloaded model).
+    implementation("com.google.mlkit:genai-prompt:1.0.0")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")
+    // The Android SDK stubs org.json, so unit tests need the real library.
+    testImplementation("org.json:json:20240303")
 }

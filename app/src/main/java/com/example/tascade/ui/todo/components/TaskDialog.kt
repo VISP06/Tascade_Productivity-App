@@ -72,9 +72,13 @@ fun TaskDialog(
     initialTitle: String,
     initialDeadline: Long?,
     initialRecurrence: Recurrence = Recurrence.NONE,
+    initialDescription: String? = null,
+    /** True when [initialDescription] was written by the voice agent. A note says so until the user edits it. */
+    descriptionAiWritten: Boolean = false,
     onDismiss: () -> Unit,
-    onConfirm: (title: String, deadline: Long?, recurrence: Recurrence) -> Unit
+    onConfirm: (title: String, deadline: Long?, recurrence: Recurrence, description: String?) -> Unit
 ) {
+    var description by rememberSaveable { mutableStateOf(initialDescription.orEmpty()) }
     var recurrence by rememberSaveable { mutableStateOf(initialRecurrence) }
     var title by rememberSaveable { mutableStateOf(initialTitle) }
     var deadline by rememberSaveable { mutableStateOf(initialDeadline) }
@@ -103,6 +107,25 @@ fun TaskDialog(
                     .background(color = TascadeTheme.colors.inputSurface)
                     .focusRequester(focusRequester)
             )
+            Spacer(Modifier.height(12.dp))
+            TextField(
+                value = description,
+                onValueChange = { description = it },
+                label = { Text("Description (optional)") },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(width = 3.dp, color = TascadeTheme.colors.border)
+                    .background(color = TascadeTheme.colors.inputSurface)
+            )
+            if (descriptionAiWritten && description == initialDescription.orEmpty() && description.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "AI-WRITTEN SUGGESTION. EDIT OR CLEAR IT.",
+                    color = TascadeTheme.colors.accent,
+                    fontSize = 16.sp,
+                    fontFamily = BebasNeue
+                )
+            }
             Spacer(Modifier.height(16.dp))
             Text(text = "DEADLINE (OPTIONAL)", color = TascadeTheme.colors.onSurface, fontSize = 20.sp, fontFamily = BebasNeue)
             Spacer(Modifier.height(4.dp))
@@ -156,7 +179,7 @@ fun TaskDialog(
                     content = TascadeTheme.colors.onPrimary,
                     enabled = isConfirmEnabled,
                     onClick = {
-                        onConfirm(title.trim(), deadline, recurrence)
+                        onConfirm(title.trim(), deadline, recurrence, description.trim().ifEmpty { null })
                         onDismiss()
                     }
                 )
@@ -263,7 +286,7 @@ private fun DeadlineTimePicker(initialHour: Int, initialMinute: Int, onDismiss: 
 
 /** White panel with a black border and an offset black shadow, like ConfirmDialog. */
 @Composable
-private fun NeoPanel(width: Int? = 300, content: @Composable () -> Unit) {
+internal fun NeoPanel(width: Int? = 300, content: @Composable () -> Unit) {
     Box(
         modifier = (if (width != null) Modifier.width(width.dp) else Modifier.fillMaxWidth(0.95f))
             .background(TascadeTheme.colors.shadow)
@@ -283,7 +306,7 @@ private fun NeoPanel(width: Int? = 300, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun NeoButton(
+internal fun NeoButton(
     text: String,
     container: Color,
     content: Color,

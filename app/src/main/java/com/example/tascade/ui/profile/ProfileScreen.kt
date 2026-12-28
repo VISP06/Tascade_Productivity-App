@@ -90,6 +90,7 @@ fun ProfileScreen(
             StatsBlock(stats)
             HeatMapCard(grid)
             PreferencesSection(mode = themeMode, onModeChange = onThemeModeChange)
+            VoiceModelSection()
             HistorySection(historyViewModel, onOpenNoteHistory)
         }
     }

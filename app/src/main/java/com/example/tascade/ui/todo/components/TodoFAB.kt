@@ -30,7 +30,7 @@ import com.example.tascade.model.Recurrence
 import com.example.tascade.ui.theme.TascadeTheme
 
 @Composable
-fun TodoFAB(modifier: Modifier = Modifier, onAddClicked:(titleInput:String, deadline: Long?, recurrence: Recurrence)->Unit) {
+fun TodoFAB(modifier: Modifier = Modifier, onAddClicked:(titleInput:String, deadline: Long?, recurrence: Recurrence, description: String?)->Unit) {
     val context = LocalContext.current
     val sounds = remember { SoundManager.get(context) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }

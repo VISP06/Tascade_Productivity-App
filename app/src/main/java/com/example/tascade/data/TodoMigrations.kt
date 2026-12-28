@@ -24,3 +24,14 @@ val TODO_MIGRATION_2_3 = object : Migration(2, 3) {
         TODO_MIGRATION_2_3_SQL.forEach { db.execSQL(it) }
     }
 }
+
+/** Adds the optional description. Existing rows get NULL (no description); nothing is rewritten or dropped. */
+val TODO_MIGRATION_3_4_SQL = listOf(
+    "ALTER TABLE todo_table ADD COLUMN description TEXT"
+)
+
+val TODO_MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        TODO_MIGRATION_3_4_SQL.forEach { db.execSQL(it) }
+    }
+}

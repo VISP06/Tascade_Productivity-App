@@ -54,7 +54,6 @@ import com.example.tascade.model.Recurrence
 import com.example.tascade.model.Todo
 import com.example.tascade.ui.todo.components.TodoCard
 import com.example.tascade.ui.todo.components.TodoFAB
-import com.example.tascade.ui.todo.components.VoiceTaskButton
 import com.example.tascade.ui.todo.components.TodoTopBar
 import com.example.tascade.util.halftoneBackground
 import com.example.tascade.ui.theme.TascadeTheme
@@ -64,7 +63,8 @@ fun TodoScreen(
     globalPadding: PaddingValues,
     vm: TodoViewModel,
     tasks: List<Todo>,
-    onProfileClick: () -> Unit
+    onProfileClick: () -> Unit,
+    voiceButton: @Composable () -> Unit = {}
 ){
     //Sound effects for clicking
     val context = LocalContext.current
@@ -98,9 +98,10 @@ fun TodoScreen(
                 initialDeadline = editing.deadline,
                 initialRecurrence = editing.recurrence,
                 onDismiss = { editingId = null },
-                onConfirm = { title, deadline, recurrence ->
+                initialDescription = editing.description,
+                onConfirm = { title, deadline, recurrence, description ->
                     if (deadline != null) askForNotifications()
-                    vm.editTask(editing, title, deadline, recurrence)
+                    vm.editTask(editing, title, deadline, recurrence, description)
                 }
             )
         }
@@ -108,16 +109,16 @@ fun TodoScreen(
     Scaffold(
         topBar = { TodoTopBar(topBarHeadingId = R.string.top_bar_title1, onProfileClick = onProfileClick) },
         floatingActionButton = {
-            val addTask = { incomingTitle: String, deadline: Long?, recurrence: Recurrence ->
+            val addTask = { incomingTitle: String, deadline: Long?, recurrence: Recurrence, description: String? ->
                 if (deadline != null) askForNotifications()
-                vm.addTodo(titleInput = incomingTitle, deadline = deadline, recurrence = recurrence)
+                vm.addTodo(titleInput = incomingTitle, deadline = deadline, recurrence = recurrence, description = description)
             }
             Column(
                 modifier = Modifier.padding(globalPadding),
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                VoiceTaskButton(onConfirmed = addTask)
+                voiceButton()
                 TodoFAB(onAddClicked = addTask)
             }
         }
